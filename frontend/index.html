@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCTV SPPG Console</title>
+<style>
+:root{
+  --bg:#070b10; --panel:#0d141c; --panel2:#101a25; --card:#0f1722; --border:#17232f; --border2:#22303f;
+  --ink:#e8eef5; --ink2:#b8c6d4; --dim:#6b7d8f; --brand:#4cc9f0; --brand-bg:rgba(76,201,240,.14);
+  --ok:#2ee6a8; --ok-bg:rgba(46,230,168,.12); --warn:#f5b93e; --warn-bg:rgba(245,185,62,.12);
+  --err:#ff6b6b; --err-bg:rgba(255,107,107,.12); --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --rad:14px; --sidebar:238px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,'Segoe UI',Ubuntu,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;background:var(--panel2);border:1px solid var(--border2);border-radius:10px;padding:9px 12px;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--brand)}
+input::placeholder{color:var(--dim)}
+::selection{background:rgba(76,201,240,.3)}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#1d2a38;border-radius:9px}
+.app{display:flex;height:100vh}
+/* ---------- sidebar ---------- */
+.sidebar{width:var(--sidebar);flex:none;background:var(--panel);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;gap:10px;align-items:center;padding:8px 10px 18px}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--brand),#1b6ca8);display:grid;place-items:center;font-size:18px;color:#04222c;font-weight:800}
+.brand h1{font-size:14.5px;font-weight:700}
+.brand small{display:block;font-size:10.5px;color:var(--dim);font-weight:400}
+.nav{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:var(--ink2);font-size:13.5px;text-align:left}
+.nav:hover{background:var(--panel2)}
+.nav.on{background:var(--brand-bg);color:var(--brand);font-weight:600}
+.ico{width:18px;height:18px;flex:none;display:inline-block}
+.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-cap{font-size:10.5px;letter-spacing:.12em;color:var(--dim);padding:12px 12px 4px;text-transform:uppercase}
+.spacer{flex:1}
+.dev-note{font-size:10px;color:var(--dim);padding:8px 12px;line-height:1.5;border-top:1px dashed var(--border2)}
+/* ---------- main ---------- */
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;gap:6px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--panel)}
+.toolbar .tab{padding:7px 13px;border-radius:9px;font-size:12.5px;color:var(--dim)}
+.toolbar .tab.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border2)}
+.toolbar .right{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--dim)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--ok);margin-right:5px}
+.pill{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.ok .dot{background:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.warn .dot{background:var(--warn)}
+.pill.err{background:var(--err-bg);color:var(--err)}.pill.err .dot{background:var(--err)}
+.pill.idle{background:var(--panel2);color:var(--dim)}.pill.idle .dot{background:var(--dim)}
+.stage{flex:1;overflow:auto;padding:20px 22px 40px}
+.h1{font-size:17px;font-weight:700}
+.h1 small{font-size:11.5px;color:var(--dim);font-weight:400;margin-left:8px}
+.sub{color:var(--dim);font-size:12.5px;margin:5px 0 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:16px}
+.c-head{display:flex;gap:9px;align-items:center;font-size:13px;font-weight:700;margin-bottom:12px;color:var(--ink)}
+.c-head .ico{color:var(--brand)}
+.btn{display:inline-flex;gap:7px;align-items:center;justify-content:center;padding:8px 15px;border-radius:10px;font-size:12.5px;font-weight:600;background:var(--panel2);border:1px solid var(--border2);color:var(--ink)}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);color:#04222c;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.danger{background:var(--err-bg);color:var(--err);border-color:rgba(255,107,107,.35)}
+.btn.ghost{background:none;border-color:transparent;color:var(--dim)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;font-weight:600}
+.field input,.field select{width:100%}
+.fhelp{font-size:10.5px;color:var(--dim);margin-top:4px;line-height:1.5}
+.chip{font-size:10px;color:var(--dim);border:1px solid var(--border2);border-radius:999px;padding:2px 8px}
+.badge-sudo{display:inline-flex;gap:5px;align-items:center;font-size:10px;color:var(--warn);background:var(--warn-bg);border:1px solid rgba(245,185,62,.3);border-radius:999px;padding:3px 9px}
+.svc{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:12px 15px;margin-bottom:9px}
+.s-ic{width:36px;height:36px;flex:none;border-radius:10px;background:var(--panel2);display:grid;place-items:center;color:var(--brand)}
+.s-main{flex:1;min-width:0}
+.s-name{font-size:13.5px;font-weight:600;font-family:var(--mono)}
+.s-desc{font-size:11.5px;color:var(--dim);margin-top:2px}
+.s-btns{display:flex;gap:7px;flex:none}
+/* toast + modal */
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{background:var(--panel2);border:1px solid var(--border2);border-left:3px solid var(--brand);border-radius:10px;padding:11px 15px;font-size:12.5px;box-shadow:0 8px 30px #0009;max-width:340px;animation:tin .25s}
+.toast.warn{border-left-color:var(--warn)}.toast.err{border-left-color:var(--err)}.toast.ok{border-left-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.overlay{position:fixed;inset:0;background:#000d;backdrop-filter:blur(4px);display:grid;place-items:center;z-index:90}
+.modal{width:min(480px,92vw);background:var(--panel);border:1px solid var(--border2);border-radius:16px;padding:20px}
+.modal h3{font-size:15px;display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.modal h3 .ico{color:var(--brand)}
+.m-desc{font-size:12.5px;color:var(--ink2);line-height:1.6;margin-bottom:12px}
+.m-warn{border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.55;margin-bottom:12px}
+.warnbg{background:var(--warn-bg);border:1px solid rgba(245,185,62,.3);color:var(--warn)}
+.errbg{background:var(--err-bg);border:1px solid rgba(255,107,107,.3);color:var(--err)}
+.modal label{font-size:11px;color:var(--dim);font-weight:600;display:block;margin-bottom:4px}
+.modal input{width:100%}
+.m-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:14px}
+/* fresh banner */
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--warn-bg);border:1px solid rgba(245,185,62,.3);border-radius:var(--rad);padding:14px 16px;margin-bottom:14px;font-size:12.5px;color:var(--ink2)}
+.banner b{color:var(--warn)}
+.steps{counter-reset:st;display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.steps>div{counter-increment:st;display:flex;gap:10px;font-size:12.5px}
+.steps>div::before{content:counter(st);flex:none;width:20px;height:20px;border-radius:50%;background:var(--panel2);color:var(--brand);font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+/* log */
+.logpanel{background:#0a0f15;border:1px solid var(--border);border-radius:var(--rad);font-family:var(--mono);font-size:12px;line-height:1.8;height:calc(100vh - 210px);overflow:auto;padding:12px 15px;color:#a8bccb}
+.logline{white-space:pre-wrap;word-break:break-all}
+.logline.ok{color:var(--ok)}.logline.warn{color:var(--warn)}.logline.err{color:var(--err)}
+.logbar{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px}
+/* netplan */
+.seg2{display:inline-flex;background:var(--panel);border:1px solid var(--border2);border-radius:9px;padding:3px;gap:4px}
+.seg2 button{padding:6px 16px;border-radius:7px;color:var(--dim);font-size:12.5px}
+.seg2 button.on{background:var(--brand-bg);color:var(--brand)}
+.ipform{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.ipform .field{margin:0}
+.testout{background:#0a0f15;border:1px solid var(--border);border-radius:10px;border-top:none;font-family:var(--mono);font-size:12px;line-height:1.75;min-height:180px;max-height:300px;overflow:auto;padding:12px 15px;color:#a8bccb}
+.rb-banner{display:flex;align-items:center;gap:12px;background:var(--warn-bg);border:1px solid rgba(245,185,62,.35);border-radius:var(--rad);padding:12px 15px;margin-bottom:12px;font-size:13px}
+.rb-banner .cd{font-family:var(--mono);font-weight:700;font-size:17px;flex:none;width:34px;text-align:center;color:var(--warn)}
+.rb-banner p{flex:1;line-height:1.5;color:var(--ink2);font-size:12.5px}
+.rb-banner p b{color:var(--warn)}
+/* docs */
+.tut{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:14px 16px;margin-bottom:10px}
+.tut .s-ic{width:44px;height:44px}
+.kv{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--border2)}
+.kv:last-child{border-bottom:none}
+.kv b{font-family:var(--mono);font-weight:600}
+.bar{height:7px;border-radius:7px;background:var(--panel2);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--brand),#7ee0ff)}
+.gauge{font-size:11px;color:var(--dim);display:flex;justify-content:space-between;margin-top:4px}
+.pre{background:#0a0f15;border:1px solid var(--border);border-radius:10px;font-family:var(--mono);font-size:12px;line-height:1.7;padding:12px 14px;color:#a8bccb;overflow:auto;white-space:pre-wrap}
+.switch{position:relative;display:inline-block;width:34px;height:20px;flex:none}
+.switch input{display:none}
+.switch i{position:absolute;inset:0;background:var(--border2);border-radius:999px;transition:.2s}
+.switch i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8fa3b3;transition:.2s}
+.switch input:checked+i::after{left:18px;background:#04222c}
+.maint-card{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:13px 15px;margin-bottom:9px}
+.maint-card.err{border-color:rgba(255,107,107,.3)}
+.maint-card.done{border-color:rgba(46,230,168,.4)}
+@media (max-width:1080px){.grid2,.grid3{grid-template-columns:1fr}.sidebar{width:200px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">CTV</div><h1>CCTV SPPG Console<small>Mini-PC Monitoring · BGN</small></h1></div>
+    <div class="nav-cap">Monitoring</div>
+    <button class="nav on" data-t="dash"><span class="ico" data-ic="grid"></span>Dashboard</button>
+    <button class="nav" data-t="services"><span class="ico" data-ic="chip"></span>Layanan</button>
+    <button class="nav" data-t="net"><span class="ico" data-ic="net"></span>Jaringan</button>
+    <button class="nav" data-t="logs"><span class="ico" data-ic="term"></span>Log Live</button>
+    <div class="nav-cap">Alat</div>
+    <button class="nav" data-t="tut"><span class="ico" data-ic="book"></span>Tutorial</button>
+    <button class="nav" data-t="browser"><span class="ico" data-ic="globe"></span>Browser</button>
+    <div class="nav-cap">Pengaturan</div>
+    <button class="nav" data-t="config"><span class="ico" data-ic="sliders"></span>Konfigurasi</button>
+    <button class="nav" data-t="maint"><span class="ico" data-ic="wrench"></span>Maintenance</button>
+    <div class="spacer"></div>
+    <div class="dev-note" id="devnote">memuat…</div>
+  </aside>
+  <main>
+    <div class="toolbar" id="toolbar"></div>
+    <section class="stage" id="stage-dash"></section>
+    <section class="stage" id="stage-services" style="display:none"></section>
+    <section class="stage" id="stage-net" style="display:none"></section>
+    <section class="stage" id="stage-logs" style="display:none"></section>
+    <section class="stage" id="stage-tut" style="display:none"></section>
+    <section class="stage" id="stage-browser" style="display:none"></section>
+    <section class="stage" id="stage-config" style="display:none"></section>
+    <section class="stage" id="stage-maint" style="display:none"></section>
+  </main>
+</div>
+<div id="toasts"></div>
+<script>
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  chip:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+  term:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7 10l3.2 2.8L7 15.6M12.5 15.5H17"/>',
+  sliders:'<path d="M5 4v5M5 13v7M12 4v9M12 17v3M19 4v3M19 11v9"/><circle cx="5" cy="11" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="19" cy="9" r="2"/>',
+  shield:'<path d="M12 3.5l7 2.6v5.4c0 4.6-3 8.4-7 9.5-4-1.1-7-4.9-7-9.5V6.1z"/><path d="M9.2 12l2 2 3.6-4"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.7l3 1.8"/>',
+  refresh:'<path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L20 9.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4 14.7"/><path d="M20 4.5v5h-5M4 19.5v-5h5"/>',
+  file:'<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alert:'<path d="M12 4.5L21 20H3z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+  key:'<circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l2.5 2.5M14 8l2 2"/>',
+  wifi:'<path d="M4 9.5a12 12 0 0 1 16 0M7 13a8 8 0 0 1 10 0M10 16.5a4 4 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1.3"/>',
+  gauge:'<path d="M4.5 13.5a7.5 7.5 0 1 1 15 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="14" r="1.4"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.7 2.4 4 5.3 4 8.5s-1.3 6.1-4 8.5c-2.7-2.4-4-5.3-4-8.5s1.3-6.1 4-8.5z"/>',
+  wrench:'<path d="M14.5 6.5a4 4 0 0 1 5.3-2.6L16.6 7l.4 2 2-.4 3.2-3.2A4 4 0 0 1 19 11l-8.6 8.6a2 2 0 0 1-2.9-2.9z"/>',
+  trash:'<path d="M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l1 13h9l1-13M10 10.5v5.5M14 10.5v5.5"/>',
+  net:'<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="17.5" r="2.2"/><circle cx="19" cy="17.5" r="2.2"/><path d="M12 7.2v4.5M10.5 13.5l-4.2 2.6M13.5 13.5l4.2 2.6"/>',
+  book:'<path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19v14H6.5a2 2 0 0 0-2 2z"/><path d="M4.5 5.5v14a2 2 0 0 0 2 2H19v-4M8 7.5h7M8 11h5"/>',
+  play:'<path d="M8 5.5l11 6.5-11 6.5z"/>',
+  stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+  home:'<path d="M4.5 11.5L12 4.5l7.5 7v8h-15z"/><path d="M9.5 19.5v-5.5h5v5.5"/>',
+  dl:'<path d="M12 4v10M8 10.5l4 4 4-4M5 19.5h14"/>'
+};
+const ic=(n,s=17)=>`<span class="ico" style="${s?`width:${s}px;height:${s}px`:''}"><svg viewBox="0 0 24 24">${IC[n]||''}</svg></span>`;
+$$('[data-ic]').forEach(el=>el.innerHTML=`<svg viewBox="0 0 24 24">${IC[el.dataset.ic]||''}</svg>`);
+function toast(html,type='info'){
+  const t=document.createElement('div');t.className='toast '+type;t.innerHTML=html;
+  $('#toasts').appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='.4s';setTimeout(()=>t.remove(),400)},4200);
+}
+async function api(path,body){
+  const opt=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined;
+  const r=await fetch(path,opt);
+  const j=await r.json().catch(()=>({detail:'respons tidak valid'}));
+  if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));
+  return j;
+}
+/* ================= state ================= */
+const TABS=[['dash','Dashboard'],['services','Layanan'],['net','Jaringan'],['logs','Log Live'],['tut','Tutorial'],['browser','Browser'],['config','Konfigurasi'],['maint','Maintenance']];
+let STATE=null,SVC=[],NETIF=[],DOCS=[],HOSTS=[],curTab='dash';
+const pill=(st)=>{const m={running:['ok','RUNNING'],active:['ok','ACTIVE'],online:['ok','ONLINE'],stopped:['err','STOPPED'],offline:['err','OFFLINE'],failed:['err','FAILED'],not_installed:['warn','BELUM TERPASANG'],needs_login:['warn','NEEDS LOGIN'],na:['idle','N/A']};
+  const k=(st||'na').toLowerCase(),v=m[k]||['idle',String(st||'—').toUpperCase()];return `<span class="pill ${v[0]}"><span class="dot"></span>${v[1]}</span>`;};
+/* ================= boot ================= */
+async function boot(){
+  try{
+    STATE=await api('/api/state');
+    [SVC,NETIF,DOCS,HOSTS]=await Promise.all([
+      api('/api/services').then(r=>r.services),
+      api('/api/net/interfaces').then(r=>r.interfaces),
+      api('/api/docs').then(r=>r.docs),
+      api('/api/browser/hosts').then(r=>r.hosts),
+    ]);
+    renderAll();
+    $('#devnote').innerHTML=`${esc(STATE.sys.hostname)} · ${esc(STATE.sys.os.split(' ')[0])} · ${STATE.is_root?'<b style="color:var(--warn)">root</b>':'user'}<br>v0.3 · backend aktif`;
+  }catch(e){
+    toast('Gagal memuat data backend: '+esc(e.message),'err');
+    $$('.stage').forEach(s=>s.innerHTML=`<div class="card"><div class="c-head">${ic('alert')} Backend tidak terjangkau</div><p class="sub">${esc(e.message)}</p></div>`);
+    $('#devnote').textContent='backend tidak terjangkau';
+  }
+}
+function renderAll(){renderToolbar();renderDash();renderServices();renderNet();renderTut();renderBrowser();renderConfig();renderMaint();}
+function renderToolbar(){
+  $('#toolbar').innerHTML=TABS.map(([id,n])=>`<button class="tab ${curTab===id?'on':''}" data-t="${id}">${n}</button>`).join('')
+   +`<span class="right"><span class="dot" style="background:${STATE?.vpn?.bgn?.state==='ONLINE'?'var(--ok)':'var(--err)'}"></span>VPN BGN ${STATE?.vpn?.bgn?.state==='ONLINE'?'ONLINE':'OFFLINE'}</span>`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.tab,.nav');
+  if(t&&t.dataset.t){goTab(t.dataset.t);}
+});
+function goTab(id){
+  curTab=id;
+  TABS.forEach(([tid])=>{const el=$('#stage-'+tid);if(el)el.style.display=tid===id?'block':'none';});
+  $$('.nav,.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===id));
+  if(id==='logs')startLive(esUnit);
+  else if(es){es.close();es=null;}
+}
+/* ================= dashboard ================= */
+function STATEvpn(){return {...STATE.vpn, bgn:STATE.vpn.bgn||{state:'NA',ip:'-'}, owner:STATE.vpn.owner||{state:'NA',ip:'-'}, ping:STATE.vpn.ping||{target:'10.128.0.3',ok:false,ms:null}};}
+function renderDash(){
+  const s=STATE.sys,v=STATEvpn(),a=STATE.agent,n=STATE.ntp;
+  const vSide=k=>v[k].state==='ONLINE'?pill('online'):v[k].state==='NEEDS_LOGIN'?pill('needs_login'):v[k].state==='NOT_INSTALLED'?pill('not_installed'):pill('offline');
+  $('#stage-dash').innerHTML=`
+    ${STATE.fresh?`<div class="banner">${ic('alert',20)}<div><b>Perangkat belum onboarding.</b> Lengkapi <b>ID SPPG + email kepala</b> di tab Konfigurasi, lalu ikuti langkah instalasi:<div class="steps">
+      <div>Instal Tailscale jalur resmi BGN (script setup-linux)</div><div>Login VPN BGN — perintah <span style="font-family:var(--mono)">tailscale up</span> dari dashboard SIPGN</div><div>Instal ONVIF-Agent via saluran resmi BGN</div><div>Verifikasi ping 10.128.0.3 hijau</div></div></div></div>`:''}
+    <div class="grid3">
+      <div class="card"><div class="c-head">${ic('shield')} VPN BGN (SIPGN)</div><div style="margin-bottom:8px">${vSide('bgn')}</div>
+        <div class="kv"><span>IP tailnet</span><b>${esc(v.bgn.ip)}</b></div>
+        <div class="kv"><span>Verifikasi resmi ${esc(v.ping.target)}</span><b style="color:${v.ping.ok?'var(--ok)':'var(--dim)'}">${v.ping.ms?v.ping.ms+' ms':'—'}</b></div>
+        <div class="kv"><span>Tailscale</span><b>${esc(v.version)}</b></div></div>
+      <div class="card"><div class="c-head">${ic('key')} Remote Owner</div><div style="margin-bottom:8px">${vSide('owner')}</div>
+        <div class="kv"><span>IP owner</span><b>${esc(v.owner.ip)}</b></div>
+        <div class="kv"><span>Auth key tersimpan</span><b style="color:${STATE.config.owner_key?'var(--ok)':'var(--warn)'}">${STATE.config.owner_key?'YA':'BELUM'}</b></div>
+        <div class="kv"><span>Port daemon</span><b>41642</b></div></div>
+      <div class="card"><div class="c-head">${ic('chip')} ONVIF-Agent</div><div style="margin-bottom:8px">${pill(a.state==='running'?'running':'stopped')}</div>
+        <div class="kv"><span>Versi</span><b>${esc(a.version)}</b></div>
+        <div class="kv"><span>Sejak</span><b style="font-size:11px">${esc(a.since)}</b></div>
+        <div class="fhelp">${esc(a.last_log||'—')}</div></div>
+      <div class="card"><div class="c-head">${ic('clock')} Waktu &amp; NTP</div><div style="margin-bottom:8px">${n.synced?pill('ok').replace('RUNNING','SINKRON'):pill('err').replace('OFFLINE','BELUM SINKRON')}</div>
+        <div class="kv"><span>Backend</span><b>systemd-timesyncd</b></div>
+        <div class="kv"><span>Status unit</span><b>${esc(n.active?'aktif':'tidak aktif')}</b></div></div>
+      <div class="card"><div class="c-head">${ic('wifi')} Internet</div><div style="margin-bottom:8px">${STATE.sys.internet.ok?pill('ok').replace('RUNNING',(STATE.sys.internet.ms||'')+' ms'):pill('err').replace('OFFLINE','PUTUS')}</div>
+        <div class="kv"><span>Probing</span><b>ping 1.1.1.1</b></div>
+        <div class="kv"><span>CPU</span><b>${s.cpu_pct}%</b></div></div>
+      <div class="card"><div class="c-head">${ic('file')} Dokumen</div>
+        <div class="kv"><span>Bundel terpasang</span><b>${DOCS.length} berkas</b></div>
+        <div class="kv"><span>Buku panduan</span><b>${(DOCS.find(d=>d.name==='buku-panduan.pdf')||{}).size_mb||'—'} MB</b></div>
+        <div class="fhelp">Video tutorial &amp; buku panduan dibuka di tab <b>Tutorial</b>.</div></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card"><div class="c-head">${ic('gauge')} Spesifikasi Perangkat</div>
+        <div class="kv"><span>Hostname</span><b>${esc(s.hostname)}</b></div>
+        <div class="kv"><span>OS</span><b>${esc(s.os)}</b></div>
+        <div class="kv"><span>CPU</span><b>${esc(s.cpu_model)}</b></div>
+        <div class="kv"><span>Suhu</span><b>${s.temp_c?s.temp_c+' °C':'—'}</b></div>
+        <div style="margin-top:12px">${s.spec_bgn_ok?'<span class="pill ok"><span class="dot"></span>Memenuhi spesifikasi Mini PC BGN (RAM ≥8GB · NVMe ≥128GB · ≥50 Mbps)</span>':'<span class="pill warn"><span class="dot"></span>Di bawah spesifikasi rekomendasi mini PC BGN (RAM ≥8GB)</span>'}</div></div>
+      <div class="card"><div class="c-head">${ic('chip')} RAM &amp; Disk</div>
+        <div class="gauge"><span>RAM</span><span>${s.ram.used_gb} / ${s.ram.total_gb} GB · ${s.ram.pct}%</span></div><div class="bar"><i style="width:${s.ram.pct}%"></i></div>
+        <div class="gauge" style="margin-top:12px"><span>Disk (root)</span><span>${s.disk.used_gb} / ${s.disk.total_gb} GB · ${s.disk.pct}%</span></div><div class="bar"><i style="width:${s.disk.pct}%;background:${s.disk.pct>85?'var(--err)':'linear-gradient(90deg,var(--brand),#7ee0ff)'}"></i></div>
+        <div class="gauge" style="margin-top:12px"><span>Uptime</span><span>${esc(s.uptime_txt)}</span></div></div>
+    </div>`;
+}
+/* ================= layanan ================= */
+function renderServices(){
+  $('#stage-services').innerHTML=`<div class="h1">Layanan <small>systemd</small></div>
+    <div class="sub">Restart / stop / start unit utama. Setiap aksi diminta verifikasi password sudo — password hanya dipakai sekali, tidak pernah disimpan.</div>
+    ${SVC.filter(s=>s.name!=='systemd-timesyncd'||true).map(s=>{
+      const canStart=s.state==='stopped'||s.state==='failed';
+      const canStop=s.state==='running';
+      return `<div class="svc" data-svc="${esc(s.name)}">
+      <div class="s-ic">${ic(s.name.startsWith('tail')?'shield':s.name==='ssh'?'key':'chip')}</div>
+      <div class="s-main"><div class="s-name">${esc(s.name)}</div><div class="s-desc">${esc(s.desc)} ${s.since&&s.since!=='-'?'· sejak '+esc(s.since):''}</div></div>
+      ${pill(s.state==='running'?'running':s.state==='stopped'?'stopped':s.state==='failed'?'failed':s.state==='not_installed'?'not_installed':s.state)}
+      <div class="s-btns">
+        ${canStop?`<button class="btn" data-act="restart" data-unit="${esc(s.name)}">${ic('refresh',13)} Restart</button><button class="btn danger" data-act="stop" data-unit="${esc(s.name)}">${ic('stop',13)} Stop</button>`:''}
+        ${canStart?`<button class="btn primary" data-act="start" data-unit="${esc(s.name)}">${ic('play',13)} Start</button>`:''}
+      </div></div>`;}).join('')}`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b||!['restart','stop','start'].includes(b.dataset.act))return;
+  openSudoModal('Kontrol service', `Aksi <b>${b.dataset.act}</b> pada unit <b>${esc(b.dataset.unit)}</b>.`, async pass=>{
+    const r=await api('/api/services/action',{unit:b.dataset.unit,action:b.dataset.act,password:pass});
+    toast(`${esc(r.unit)} ${r.action} sukses — status kini <b>${esc(r.state)}</b>`,'ok');
+    SVC=await api('/api/services').then(r=>r.services);renderServices();refreshStateSoon();
+  });
+});
+let refreshT=null;
+function refreshStateSoon(){clearTimeout(refreshT);refreshT=setTimeout(async()=>{
+  try{STATE=await api('/api/state');
+    // refresh parsial — jangan timpa stage yang sedang berinteraksi (net/browser/config/maint)
+    renderToolbar();renderDash();renderServices();
+  }catch(e){}
+},800);}
+/* ================= jaringan ================= */
+let netSel=null,netDraft=null,rbTimer=null,rbToken=null;
+function renderNet(){
+  if(!NETIF.length){$('#stage-net').innerHTML='<div class="card">Tidak ada interface terbaca.</div>';return;}
+  const f=NETIF.find(i=>i.editable)||NETIF[0];
+  netSel=netSel||f.name;
+  const cur=NETIF.find(i=>i.name===netSel)||f;
+  const d=netDraft||{mode:cur.mode,ip:(cur.ip.split(',')[0]||'').split('/')[0]||'',gw:'',dns:'8.8.8.8, 1.1.1.1'};
+  $('#stage-net').innerHTML=`<div class="h1">Jaringan <small>netplan · /etc/netplan/50-cctv-console.yaml</small></div>
+    <div class="sub">Ganti IP antara DHCP dan Static langsung dari aplikasi. Backup dibuat otomatis sebelum apply, rollback aktif 15 detik.</div>
+    <div id="rb-slot"></div>
+    <div class="grid2">
+      <div class="card"><div class="c-head">${ic('net')} Interface</div>
+        ${NETIF.map(i=>`<div class="svc" style="cursor:${i.editable?'pointer':'default'}" data-if="${esc(i.name)}">
+          <div class="s-ic">${ic(i.editable?'net':'key')}</div>
+          <div class="s-main"><div class="s-name">${esc(i.name)}</div><div class="s-desc">${esc(i.ip)} · mode ${i.mode==='dhcp'?'<b style="color:var(--ok)">DHCP</b>':'<b style="color:var(--brand)">STATIC</b>'}</div></div>
+          ${i.editable?'':'<span class="chip">terkunci</span>'}
+          ${i.name===cur.name?'<span class="pill idle"><span class="dot"></span>DIPILIH</span>':''}</div>`).join('')}
+        <div class="fhelp">Interface tailscale*/lo dikunci — dikelola daemon, bukan netplan.</div></div>
+      <div class="card"><div class="c-head">${ic('sliders')} Konfigurasi — ${esc(cur.name)}</div>
+        ${cur.editable?`
+        <div class="seg2" style="margin-bottom:14px">
+          <button data-nm="dhcp" class="${d.mode==='dhcp'?'on':''}">DHCP (otomatis)</button>
+          <button data-nm="static" class="${d.mode==='static'?'on':''}">Static (manual)</button>
+        </div>
+        <div class="ipform" style="${d.mode==='static'?'':'opacity:.45;pointer-events:none'}">
+          <div class="field"><label>Alamat IP</label><input id="n-ip" value="${esc(d.ip)}" placeholder="192.168.1.50"><div class="fhelp">Subnet LAN kamera: /24.</div></div>
+          <div class="field"><label>Gateway</label><input id="n-gw" value="${esc(d.gw)}" placeholder="192.168.1.1"></div>
+          <div class="field" style="grid-column:1/-1"><label>DNS</label><input id="n-dns" value="${esc(d.dns)}"></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:9px;align-items:center">
+          <button class="btn primary" id="net-apply">${ic('check',14)} Terapkan</button>
+          <span class="badge-sudo">${ic('key',10)} SUDO + ROLLBACK</span>
+        </div>
+        <div class="fhelp" style="margin-top:9px">Sebelum apply: backup ke /etc/netplan/backup/ · setelah apply: ping 10.128.0.3 diverifikasi ulang otomatis.</div>
+        `:'<p style="font-size:12.5px;color:var(--ink2)">Interface ini dikelola daemon dan dikunci dari aplikasi.</p>'}
+      </div>
+    </div>
+    <div class="h1" style="font-size:14px;margin:16px 0 10px">Test Jaringan</div>
+    <div class="logbar" style="border-radius:10px 10px 0 0">
+      <input id="t-host" placeholder="Hostname atau IP — cth: 10.128.0.3 · cctv-sipgn.bgn.go.id · 192.168.1.64" style="flex:1;width:auto">
+      <select id="t-tool"><option value="ping">Ping</option><option value="trace">Traceroute</option><option value="port">Cek Port</option></select>
+      <input id="t-port" value="554" style="width:78px" title="Port (untuk Cek Port)">
+      <button class="btn primary" id="t-run">${ic('play',13)} Jalankan</button>
+    </div>
+    <div class="testout" id="t-out"><span style="color:var(--dim)">Hasil test tampil di sini — streaming seperti terminal.</span></div>`;
+}
+document.addEventListener('click',e=>{
+  const iff=e.target.closest('[data-if]');
+  if(iff){const i=NETIF.find(x=>x.name===iff.dataset.if);if(i&&i.editable){netSel=i.name;netDraft=null;renderNet();}return;}
+  const nm=e.target.closest('[data-nm]');
+  if(nm){const d=draftFromDom();d.mode=nm.dataset.nm;netDraft=d;renderNet();return;}
+  if(e.target.closest('#net-apply')){
+    const cfg=draftFromDom();
+    if(cfg.mode==='static'){
+      if(!cfg.ip){toast('Alamat IP belum diisi','warn');return;}
+      if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(cfg.ip)||cfg.ip.split('.').some(o=>+o>255)){toast('Format IP tidak valid','warn');return;}
+      if(cfg.gw&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(cfg.gw)){toast('Format gateway tidak valid','warn');return;}
+    }
+    openSudoModal('Terapkan perubahan jaringan',`netplan apply pada <b>${esc(netSel)}</b> → <b>${cfg.mode==='dhcp'?'DHCP (otomatis)':'STATIC '+esc(cfg.ip)}</b>.<br><span style="color:var(--dim)">Koneksi lokal putus sesaat — akses jarak jauh tetap aman via Remote Owner.</span>`,
+      async pass=>{
+        const r=await api('/api/net/apply',{iface:netSel,...cfg,password:pass});
+        rbToken=r.token;
+        if(r.dry){toast('<b>Dry-run:</b> YAML hanya dirender — perangkat ini bukan mini PC target / bukan root.','warn');}
+        else toast('netplan apply sukses — verifikasi koneksi lalu Pertahankan','ok');
+        startRbBanner(r);
+        refreshStateSoon();
+      });
+  }
+});
+function draftFromDom(){return {mode:netDraft?netDraft.mode:'dhcp',ip:$('#n-ip')?$('#n-ip').value.trim():'',gw:$('#n-gw')?$('#n-gw').value.trim():'',dns:$('#n-dns')?$('#n-dns').value.trim():'',prefix:24};}
+function startRbBanner(r){
+  clearInterval(rbTimer);
+  let left=15;
+  const rb=document.createElement('div');rb.className='rb-banner';
+  rb.innerHTML=`<span class="cd" id="rb-cd">15</span><p><b>Perubahan diterapkan${r.dry?' (dry-run)':''}.</b> Verifikasi koneksi (ping kamera/NVR), lalu pertahankan — jika tidak, konfigurasi lama dikembalikan otomatis.</p>
+    <button class="btn" id="rb-back">${ic('refresh',13)} Kembalikan</button><button class="btn primary" id="rb-keep">${ic('check',13)} Pertahankan</button>`;
+  const slot=$('#rb-slot');if(!slot)return;slot.innerHTML='';slot.appendChild(rb);
+  async function doConfirm(keep){
+    clearInterval(rbTimer);rbTimer=null;
+    try{const c=await api('/api/net/confirm',{token:rbToken,keep});
+      toast(c.reverted?'Perubahan dikembalikan — konfigurasi lama dipulihkan':'Konfigurasi dipertahankan — tersimpan permanen di netplan',c.reverted?'warn':'ok');
+      if(c.note)toast(esc(c.note),'warn');
+    }catch(e){toast(esc(e.message),'err')}
+    rbToken=null;slot.innerHTML='';refreshStateSoon();
+  }
+  rbTimer=setInterval(()=>{left--;const cd=$('#rb-cd');if(cd)cd.textContent=left;if(left<=0)doConfirm(false);},1000);
+  $('#rb-keep').onclick=()=>doConfirm(true);
+  $('#rb-back').onclick=()=>doConfirm(false);
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#t-run'))return;
+  const host=$('#t-host').value.trim();
+  if(!host){toast('Isi hostname atau IP dulu','warn');return;}
+  const out=$('#t-out');out.innerHTML='';
+  const btn=$('#t-run');btn.disabled=true;
+  api('/api/net/test',{host,tool:$('#t-tool').value,port:$('#t-port').value||554}).then(r=>{
+    let i=0;const lines=r.lines;
+    const iv=setInterval(()=>{
+      if(i>=lines.length){clearInterval(iv);btn.disabled=false;return;}
+      const l=lines[i++];const d=document.createElement('div');d.className='logline '+l.level;d.textContent=l.text;
+      out.appendChild(d);out.scrollTop=out.scrollHeight;
+    },160);
+  }).catch(err=>{out.innerHTML=`<div class="logline err">${esc(err.message)}</div>`;btn.disabled=false;});
+});
+/* ================= log live ================= */
+let es=null,esUnit='onvif-agent';
+function renderLogsInit(){
+  $('#stage-logs').innerHTML=`<div class="h1">Log Live <small>journalctl -f</small></div>
+    <div class="sub">Streaming langsung dari journald unit terpilih.</div>
+    <div class="logbar"><select id="lg-unit">${SVC.map(s=>`<option value="${esc(s.name)}" ${s.name===esUnit?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+    <span class="pill ok"><span class="dot"></span>LIVE</span>
+    <button class="btn" id="lg-clear">${ic('trash',13)} Bersihkan</button></div>
+    <div class="logpanel" id="lg-out"><span style="color:var(--dim)">Pilih unit untuk mulai streaming…</span></div>`;
+}
+document.addEventListener('click',e=>{if(e.target.closest('#lg-clear')){$('#lg-out').innerHTML='';}});
+document.addEventListener('change',e=>{if(e.target.id==='lg-unit'){esUnit=e.target.value;if(curTab==='logs')startLive(esUnit);}});
+function startLive(unit){
+  if(es){es.close();es=null;}
+  esUnit=unit;
+  const out=$('#lg-out');if(!out)return;out.innerHTML='';
+  es=new EventSource('/api/logs-live/'+encodeURIComponent(unit));
+  es.onmessage=m=>{
+    const d=JSON.parse(m.data);const div=document.createElement('div');
+    div.className='logline '+(d.level||'info');div.textContent=d.text;
+    out.appendChild(div);
+    if(out.children.length>800)out.removeChild(out.firstChild);
+    out.scrollTop=out.scrollHeight;
+  };
+  es.onerror=()=>{const d=document.createElement('div');d.className='logline warn';d.textContent='— koneksi stream putus —';out.appendChild(d);};
+}
+/* ================= tutorial ================= */
+function renderTut(){
+  $('#stage-tut').innerHTML=`<div class="h1">Tutorial <small>bundel — dibuka dengan aplikasi default</small></div>
+    <div class="sub">Dokumen resmi BGN ter-bundel di dalam aplikasi (tidak butuh internet setelah terpasang).</div>
+    ${DOCS.length?DOCS.map(d=>`<div class="tut">
+      <div class="s-ic">${ic(d.kind==='mp4'?'play':'file')}</div>
+      <div class="s-main"><div class="s-name" style="font-family:inherit;font-weight:600">${esc(d.title)}</div>
+      <div class="s-desc">${esc(d.name)} · ${d.size_mb} MB · ${d.kind.toUpperCase()}</div></div>
+      <button class="btn primary" data-opendoc="${esc(d.name)}">${ic('play',13)} Buka</button></div>`).join('')
+    :'<div class="card"><div class="c-head">'+ic('alert')+' Tidak ada dokumen</div><p class="sub">Folder dokumen bundel kosong.</p></div>'}`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-opendoc]');
+  if(!b)return;
+  api('/api/docs/open',{name:b.dataset.opendoc}).then(r=>toast('Membuka '+esc(r.name)+' dengan aplikasi default…','ok')).catch(err=>toast(esc(err.message),'err'));
+});
+/* ================= browser ================= */
+function renderBrowser(){
+  const e=STATE.engines;
+  $('#stage-browser').innerHTML=`<div class="h1">Browser <small>engine situs kamera / dashboard BGN</small></div>
+    <div class="sub">UI aplikasi memakai WebKitGTK; situs kamera &amp; dashboard SIPGN dibuka di Google Chrome terpisah (profil khusus), diperbarui otomatis via repo apt.</div>
+    <div class="grid2">
+      <div class="card"><div class="c-head">${ic('globe')} Engine</div>
+        <div class="kv"><span>WebKitGTK (UI app)</span><b>${esc(e.webkit)}</b></div>
+        <div class="kv"><span>Google Chrome (situs kamera)</span><b style="color:${e.chrome_ok?'var(--ok)':'var(--warn)'}">${esc(e.chrome)}</b></div>
+        <div class="kv"><span>Auto-update</span><b>${e.auto_update?'unattended-upgrades AKTIF':'belum aktif'}</b></div>
+        ${e.chrome_ok?'':`<div style="margin-top:12px"><button class="btn primary" id="bu-install">${ic('dl',13)} Install Chrome sekarang</button> <span class="badge-sudo">${ic('key',10)} SUDO</span></div>`}
+      </div>
+      <div class="card"><div class="c-head">${ic('globe')} Pintasan cepat</div>
+        ${HOSTS.map(h=>`<div class="svc"><div class="s-ic">${ic('globe')}</div><div class="s-main"><div class="s-name" style="font-family:inherit;font-weight:600">${esc(h.title)}</div><div class="s-desc">${esc(h.desc)} · ${esc(h.url)}</div></div><button class="btn" data-open="${esc(h.url)}">Buka</button></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:6px"><input id="bu-url" placeholder="https://192.168.1.64" style="flex:1"><button class="btn primary" id="bu-go">${ic('play',13)} Buka</button></div>
+      </div>
+    </div>`;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-open]')){api('/api/browser/open',{url:e.target.closest('[data-open]').dataset.open}).then(r=>toast('Window Chrome dibuka — '+esc(r.url),'ok')).catch(err=>toast(esc(err.message),'err'));return;}
+  if(e.target.closest('#bu-go')){api('/api/browser/open',{url:$('#bu-url').value.trim()}).then(r=>toast('Window Chrome dibuka','ok')).catch(err=>toast(esc(err.message),'err'));return;}
+  if(e.target.closest('#bu-install')){
+    openSudoModal('Install Google Chrome','Menambahkan repo apt resmi dl.google.com + mengaktifkan unattended-upgrades.',
+      async pass=>{const r=await api('/api/browser/install-chrome',{password:pass});toast(esc(r.out),'ok');STATE=await api('/api/state');renderBrowser();});
+  }
+});
+/* ================= config ================= */
+function renderConfig(){
+  const c=STATE.config;
+  $('#stage-config').innerHTML=`<div class="h1">Konfigurasi <small>/etc/cctv-sppg/config.json · chmod 600</small></div>
+    <div class="sub">Identitas unit — cukup dua kolom; hostname mengikuti sistem.</div>
+    <div class="grid2">
+      <div class="card"><div class="c-head">${ic('home')} Identitas SPPG</div>
+        <div class="field"><label>ID SPPG / Site ID</label><input id="cf-site" value="${esc(c.site)}" placeholder="SPPG-DKI-012"></div>
+        <div class="field"><label>Email kepala SPPG</label><input id="cf-email" value="${esc(c.email)}" placeholder="kepala012@sppg-dki.go.id"></div>
+        <div class="field"><label>Hostname</label><input value="${esc(c.host)}" disabled></div>
+        <button class="btn primary" id="cf-save">${ic('check',14)} Simpan</button></div>
+      <div>
+        <div class="card" style="margin-bottom:14px"><div class="c-head">${ic('key')} Remote Owner</div>
+          <div class="kv"><span>Auth key tersimpan</span><b style="color:${c.owner_key?'var(--ok)':'var(--warn)'}">${c.owner_key?'YA':'BELUM'}</b></div>
+          <div class="kv"><span>File key</span><b style="font-size:11px">/root/.owner_tskey</b></div>
+          <div class="kv"><span>Port daemon</span><b>41642</b></div>
+          <div class="fhelp">Setup remote owner dari script — key disimpan lokal, tidak pernah dikirim ke mana pun.</div></div>
+        <div class="card"><div class="c-head">${ic('shield')} Onboarding VPN BGN</div>
+          <p style="font-size:12.5px;color:var(--ink2);line-height:1.6;margin-bottom:10px">Perintah <span style="font-family:var(--mono)">tailscale up</span> bersifat sekali pakai per generasi — ambil dari dashboard SIPGN, tempel di sini untuk validasi format.</p>
+          <div class="field"><textarea id="cf-cmd" rows="2" style="width:100%;font-family:var(--mono);font-size:12px" placeholder="sudo tailscale up --login-server=... --authkey=..."></textarea></div>
+          <div style="display:flex;gap:9px"><button class="btn" id="cf-validate">Validasi format</button><button class="btn primary" data-open="https://cctv-sipgn.bgn.go.id">Dashboard SIPGN</button></div>
+          <div id="cf-val-out"></div></div>
+      </div>
+    </div>`;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#cf-save')){
+    api('/api/config',{site:$('#cf-site').value,email:$('#cf-email').value})
+      .then(async r=>{toast('Konfigurasi tersimpan','ok');STATE=await api('/api/state');renderAll();})
+      .catch(err=>toast(esc(err.message),'err'));
+    return;
+  }
+  if(e.target.closest('#cf-validate')){
+    const v=$('#cf-cmd').value.trim();
+    const ok=/^sudo\s+tailscale\s+up\b/.test(v)||v==='';
+    $('#cf-val-out').innerHTML=`<div class="m-warn ${ok?'warnbg':'errbg'}" style="margin-top:10px">${ok?(v?'✓ Format perintah valid — jalankan di terminal mini PC ini (butuh sudo).':'Tempel perintah dari dashboard SIPGN.'):'✗ Bukan perintah tailscale up — jangan tempel perintah lain di sini.'}</div>`;
+  }
+});
+/* ================= maintenance ================= */
+const MAINT=[
+  {id:'agent-reinstall',title:'Re-install ONVIF Agent',desc:'Uninstall agen dulu, lalu tempel URL install resmi BGN untuk pasang ulang.',icon:'refresh',need:''},
+  {id:'agent-uninstall',title:'Uninstall ONVIF Agent',desc:'Hapus agen + unit systemd. Perlu ketik HAPUS.',icon:'trash',need:'HAPUS'},
+  {id:'vpn-reset',title:'Reset VPN BGN (logout)',desc:'Tailscale logout — node keluar dari tailnet SIPGN, perlu re-enrollment BGN.',icon:'shield',need:''},
+  {id:'owner-reset',title:'Reset Remote Owner',desc:'Logout daemon owner; key /root/.owner_tskey dipakai re-login otomatis.',icon:'key',need:''},
+  {id:'ts-full',title:'Uninstall Tailscale (FULL)',desc:'Hapus binari, service, state, repo, key, snap — node hilang total dari tailnet. Perlu ketik HAPUS.',icon:'alert',need:'HAPUS',banner:'node HILANG dari tailnet BGN — perlu enrollment one-shot + reset dashboard oleh Tim BGN'},
+];
+function renderMaint(){
+  $('#stage-maint').innerHTML=`<div class="h1">Maintenance</div>
+    <div class="sub">Semua aksi berhak root: verifikasi password sudo wajib. Password hanya dipakai sekali, tidak disimpan, tidak masuk log.</div>
+    ${MAINT.map(m=>`<div class="maint-card ${m.err?'err':''}" id="mc-${m.id}">
+      <div class="s-ic" style="color:${m.err?'var(--err)':'var(--brand)'}">${ic(m.icon)}</div>
+      <div class="s-main"><div class="s-name" style="font-family:inherit;font-weight:600">${esc(m.title)}</div><div class="s-desc">${esc(m.desc)}</div>
+      ${m.banner?`<div class="m-warn errbg" style="margin-top:8px">⚠ ${esc(m.banner)}</div>`:''}
+      ${m.id==='agent-reinstall'?`<div style="margin-top:8px"><input id="ai-url" placeholder="URL script install resmi BGN (https://…)" style="width:100%;font-family:var(--mono);font-size:12px"></div>`:''}
+      </div>
+      <button class="btn" data-maint="${m.id}">${ic(m.icon,13)} ${m.id.startsWith('agent-re')?'Re-install':'Jalankan'}</button>
+    </div>`).join('')}`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-maint]');
+  if(!b)return;
+  const m=MAINT.find(x=>x.id===b.dataset.maint);
+  openSudoModal(m.title,`${esc(m.desc)}${m.banner?`<div class="m-warn errbg">⚠ ${esc(m.banner)}</div>`:''}
+    ${m.need?`<div class="m-warn errbg">Aksi destruktif — ketik <b>${m.need}</b> untuk konfirmasi.</div><div class="field"><label>Konfirmasi</label><input id="m-confirm" placeholder="${m.need}"></div>`:''}
+    ${m.id==='agent-reinstall'?'<div class="field"><label>URL install resmi BGN</label><input id="m-url" placeholder="https://vpn-cctv.bgn.go.id/setup-linux"></div>':''}`,
+    async pass=>{
+      const body={action:m.id==='agent-reinstall'?'agent-install':m.id,password:pass,confirm:$('#m-confirm')?$('#m-confirm').value:'',url:$('#m-url')?$('#m-url').value.trim():''};
+      const r=await api('/api/maint',body);
+      toast(esc(r.out||'Aksi dijalankan'),'ok');
+      $('#mc-'+m.id).classList.add('done');
+      refreshStateSoon();
+    });
+});
+/* ================= sudo modal generik ================= */
+function openSudoModal(title,desc,onOk){
+  const ov=document.createElement('div');ov.className='overlay';
+  ov.innerHTML=`<div class="modal"><h3>${ic('key',18)} ${esc(title)}</h3>
+    <div class="m-desc">${desc}</div>
+    <label>Verifikasi — <b>password sudo</b></label>
+    <input type="password" id="sudo-pass" placeholder="Password sudo di mini PC ini" autocomplete="off">
+    <div class="m-actions"><button class="btn ghost" id="sudo-cancel">Batal</button><button class="btn primary" id="sudo-go">${ic('check',14)} Lanjutkan</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>ov.querySelector('#sudo-pass').focus(),50);
+  ov.querySelector('#sudo-cancel').onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  ov.querySelector('#sudo-go').onclick=async()=>{
+    const p=ov.querySelector('#sudo-pass').value;
+    if(!p){toast('Password sudo belum diisi','warn');return;}
+    const btn=ov.querySelector('#sudo-go');btn.disabled=true;
+    try{
+      const v=await api('/api/verify-sudo',{password:p});
+      if(!v.ok)throw new Error('Password sudo salah.');
+      ov.remove();
+      await onOk(p);
+    }catch(e){toast(esc(e.message),'err');btn.disabled=false;}
+  };
+}
+/* ================= init ================= */
+boot().then(()=>{renderLogsInit();goTab('dash');});
+setInterval(async()=>{try{STATE=await api('/api/state');if(curTab==='dash')renderDash();if(curTab==='services')renderServices();}catch(e){}},15000);
+</script>
+</body>
+</html>
