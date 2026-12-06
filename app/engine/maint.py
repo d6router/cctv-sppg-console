@@ -14,8 +14,11 @@ OWNER_SOCK = "/run/tailscaled-owner.sock"
 
 
 def _need_sudo(password: str | None) -> None:
-    from .common import verify_sudo
+    from .common import verify_sudo, sudo_stamp
     if not verify_sudo(password or ""):
+        raise EngineError("Verifikasi password sudo gagal.")
+    # Aktifkan stamp sudo untuk proses app → run_root tanpa password ikut jalan.
+    if not is_root() and not sudo_stamp(password or ""):
         raise EngineError("Verifikasi password sudo gagal.")
 
 

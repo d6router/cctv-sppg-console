@@ -28,8 +28,32 @@ def run(cmd: list, timeout: int = 15) -> subprocess.CompletedProcess:
 
 def run_root(cmd: list, password: Optional[str] = None, timeout: int = 15) -> subprocess.CompletedProcess:
     """Jalankan perintah berhak root. Jika app sudah root → langsung.
-    Jika bukan root → sudo -S dengan password dari stdin (tidak pernah disimpan/log)."""
-    return run_root_input(cmd, password, None, timeout)
+    Jika bukan root → sudo -S dengan password dari stdin (tidak pernah disimpan/log).
+    Password boleh kosong bila sudo stamp masih aktif (sudo -v per proses app)."""
+    if is_root():
+        return run(cmd, timeout)
+    stdin = (password + "\n") if password else "\n"
+    r = subprocess.run(["sudo", "-S", "-p", ""] + cmd, input=stdin, capture_output=True,
+                       text=True, timeout=timeout)
+    if r.returncode != 0:
+        err = (r.stderr or "").strip()
+        if "password is incorrect" in err.lower() or "1 incorrect password" in err.lower():
+            raise EngineError("Password sudo salah.")
+        if not password and ("no password was provided" in err.lower() or "a password is required" in err.lower()
+                             or "3 incorrect password" in err.lower()):
+            raise EngineError("Aksi ini butuh verifikasi password sudo.")
+        raise EngineError(err[:300] or f"Perintah gagal: {shlex.join(cmd[:3])}…")
+    return r
+
+
+def sudo_stamp(password: Optional[str]) -> bool:
+    """Aktifkan sudo stamp untuk proses app (tanpa TTY → stamp per-parent).
+    Setelah sukses, run_root tanpa password tetap jalan selama stamp hidup (~15 menit)."""
+    if not password:
+        return False
+    r = subprocess.run(["sudo", "-S", "-v"], input=password + "\n", capture_output=True,
+                       text=True, timeout=10)
+    return r.returncode == 0
 
 
 def run_root_input(cmd: list, password: Optional[str], payload: Optional[str] = None,
