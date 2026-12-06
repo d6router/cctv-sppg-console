@@ -29,12 +29,24 @@ def run(cmd: list, timeout: int = 15) -> subprocess.CompletedProcess:
 def run_root(cmd: list, password: Optional[str] = None, timeout: int = 15) -> subprocess.CompletedProcess:
     """Jalankan perintah berhak root. Jika app sudah root → langsung.
     Jika bukan root → sudo -S dengan password dari stdin (tidak pernah disimpan/log)."""
+    return run_root_input(cmd, password, None, timeout)
+
+
+def run_root_input(cmd: list, password: Optional[str], payload: Optional[str] = None,
+                   timeout: int = 15) -> subprocess.CompletedProcess:
+    """run_root dengan isi stdin tambahan (payload dikirim SETELAH password —
+    dipakai mis. 'sudo -S tee file' untuk menulis file berhak root)."""
     if is_root():
-        return run(cmd, timeout)
+        r = subprocess.run(cmd, input=(payload or "") if payload is not None else None,
+                           capture_output=True, text=True, timeout=timeout)
+        if r.returncode != 0:
+            raise EngineError((r.stderr or "").strip()[:300] or f"Perintah gagal: {shlex.join(cmd[:3])}…")
+        return r
     if not password:
         raise EngineError("Aksi ini butuh verifikasi password sudo.")
     full = ["sudo", "-S", "-p", ""] + cmd
-    r = subprocess.run(full, input=(password or "") + "\n", capture_output=True, text=True, timeout=timeout)
+    stdin = password + "\n" + (payload or "")
+    r = subprocess.run(full, input=stdin, capture_output=True, text=True, timeout=timeout)
     if r.returncode != 0:
         err = (r.stderr or "").strip()
         if "password is incorrect" in err.lower() or "1 incorrect password" in err.lower():

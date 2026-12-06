@@ -11,6 +11,7 @@
   --ok:#2ee6a8; --ok-bg:rgba(46,230,168,.12); --warn:#f5b93e; --warn-bg:rgba(245,185,62,.12);
   --err:#ff6b6b; --err-bg:rgba(255,107,107,.12); --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
   --rad:14px; --sidebar:238px;
+  color-scheme:dark;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
@@ -18,6 +19,8 @@ body{background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,'Segoe U
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 input,select,textarea{font:inherit;background:var(--panel2);border:1px solid var(--border2);border-radius:10px;padding:9px 12px;color:var(--ink);outline:none}
 input:focus,select:focus{border-color:var(--brand)}
+select,option{color-scheme:dark}
+option{background:#16202b;color:var(--ink)}
 input::placeholder{color:var(--dim)}
 ::selection{background:rgba(76,201,240,.3)}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#1d2a38;border-radius:9px}
@@ -115,9 +118,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
 .rb-banner .cd{font-family:var(--mono);font-weight:700;font-size:17px;flex:none;width:34px;text-align:center;color:var(--warn)}
 .rb-banner p{flex:1;line-height:1.5;color:var(--ink2);font-size:12.5px}
 .rb-banner p b{color:var(--warn)}
-/* docs */
-.tut{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:14px 16px;margin-bottom:10px}
-.tut .s-ic{width:44px;height:44px}
+/* netplan */
 .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--border2)}
 .kv:last-child{border-bottom:none}
 .kv b{font-family:var(--mono);font-weight:600}
@@ -146,7 +147,6 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
     <button class="nav" data-t="net"><span class="ico" data-ic="net"></span>Jaringan</button>
     <button class="nav" data-t="logs"><span class="ico" data-ic="term"></span>Log Live</button>
     <div class="nav-cap">Alat</div>
-    <button class="nav" data-t="tut"><span class="ico" data-ic="book"></span>Tutorial</button>
     <button class="nav" data-t="browser"><span class="ico" data-ic="globe"></span>Browser</button>
     <div class="nav-cap">Pengaturan</div>
     <button class="nav" data-t="config"><span class="ico" data-ic="sliders"></span>Konfigurasi</button>
@@ -160,7 +160,6 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
     <section class="stage" id="stage-services" style="display:none"></section>
     <section class="stage" id="stage-net" style="display:none"></section>
     <section class="stage" id="stage-logs" style="display:none"></section>
-    <section class="stage" id="stage-tut" style="display:none"></section>
     <section class="stage" id="stage-browser" style="display:none"></section>
     <section class="stage" id="stage-config" style="display:none"></section>
     <section class="stage" id="stage-maint" style="display:none"></section>
@@ -209,18 +208,17 @@ async function api(path,body){
   return j;
 }
 /* ================= state ================= */
-const TABS=[['dash','Dashboard'],['services','Layanan'],['net','Jaringan'],['logs','Log Live'],['tut','Tutorial'],['browser','Browser'],['config','Konfigurasi'],['maint','Maintenance']];
-let STATE=null,SVC=[],NETIF=[],DOCS=[],HOSTS=[],curTab='dash';
+const TABS=[['dash','Dashboard'],['services','Layanan'],['net','Jaringan'],['logs','Log Live'],['browser','Browser'],['config','Konfigurasi'],['maint','Maintenance']];
+let STATE=null,SVC=[],NETIF=[],HOSTS=[],curTab='dash';
 const pill=(st)=>{const m={running:['ok','RUNNING'],active:['ok','ACTIVE'],online:['ok','ONLINE'],stopped:['err','STOPPED'],offline:['err','OFFLINE'],failed:['err','FAILED'],not_installed:['warn','BELUM TERPASANG'],needs_login:['warn','NEEDS LOGIN'],na:['idle','N/A']};
   const k=(st||'na').toLowerCase(),v=m[k]||['idle',String(st||'—').toUpperCase()];return `<span class="pill ${v[0]}"><span class="dot"></span>${v[1]}</span>`;};
 /* ================= boot ================= */
 async function boot(){
   try{
     STATE=await api('/api/state');
-    [SVC,NETIF,DOCS,HOSTS]=await Promise.all([
+    [SVC,NETIF,HOSTS]=await Promise.all([
       api('/api/services').then(r=>r.services),
       api('/api/net/interfaces').then(r=>r.interfaces),
-      api('/api/docs').then(r=>r.docs),
       api('/api/browser/hosts').then(r=>r.hosts),
     ]);
     renderAll();
@@ -231,7 +229,7 @@ async function boot(){
     $('#devnote').textContent='backend tidak terjangkau';
   }
 }
-function renderAll(){renderToolbar();renderDash();renderServices();renderNet();renderTut();renderBrowser();renderConfig();renderMaint();}
+function renderAll(){renderToolbar();renderDash();renderServices();renderNet();renderBrowser();renderConfig();renderMaint();}
 function renderToolbar(){
   $('#toolbar').innerHTML=TABS.map(([id,n])=>`<button class="tab ${curTab===id?'on':''}" data-t="${id}">${n}</button>`).join('')
    +`<span class="right"><span class="dot" style="background:${STATE?.vpn?.bgn?.state==='ONLINE'?'var(--ok)':'var(--err)'}"></span>VPN BGN ${STATE?.vpn?.bgn?.state==='ONLINE'?'ONLINE':'OFFLINE'}</span>`;
@@ -274,10 +272,6 @@ function renderDash(){
       <div class="card"><div class="c-head">${ic('wifi')} Internet</div><div style="margin-bottom:8px">${STATE.sys.internet.ok?pill('ok').replace('RUNNING',(STATE.sys.internet.ms||'')+' ms'):pill('err').replace('OFFLINE','PUTUS')}</div>
         <div class="kv"><span>Probing</span><b>ping 1.1.1.1</b></div>
         <div class="kv"><span>CPU</span><b>${s.cpu_pct}%</b></div></div>
-      <div class="card"><div class="c-head">${ic('file')} Dokumen</div>
-        <div class="kv"><span>Bundel terpasang</span><b>${DOCS.length} berkas</b></div>
-        <div class="kv"><span>Buku panduan</span><b>${(DOCS.find(d=>d.name==='buku-panduan.pdf')||{}).size_mb||'—'} MB</b></div>
-        <div class="fhelp">Video tutorial &amp; buku panduan dibuka di tab <b>Tutorial</b>.</div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
       <div class="card"><div class="c-head">${ic('gauge')} Spesifikasi Perangkat</div>
@@ -455,22 +449,6 @@ function startLive(unit){
   };
   es.onerror=()=>{const d=document.createElement('div');d.className='logline warn';d.textContent='— koneksi stream putus —';out.appendChild(d);};
 }
-/* ================= tutorial ================= */
-function renderTut(){
-  $('#stage-tut').innerHTML=`<div class="h1">Tutorial <small>bundel — dibuka dengan aplikasi default</small></div>
-    <div class="sub">Dokumen resmi BGN ter-bundel di dalam aplikasi (tidak butuh internet setelah terpasang).</div>
-    ${DOCS.length?DOCS.map(d=>`<div class="tut">
-      <div class="s-ic">${ic(d.kind==='mp4'?'play':'file')}</div>
-      <div class="s-main"><div class="s-name" style="font-family:inherit;font-weight:600">${esc(d.title)}</div>
-      <div class="s-desc">${esc(d.name)} · ${d.size_mb} MB · ${d.kind.toUpperCase()}</div></div>
-      <button class="btn primary" data-opendoc="${esc(d.name)}">${ic('play',13)} Buka</button></div>`).join('')
-    :'<div class="card"><div class="c-head">'+ic('alert')+' Tidak ada dokumen</div><p class="sub">Folder dokumen bundel kosong.</p></div>'}`;
-}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-opendoc]');
-  if(!b)return;
-  api('/api/docs/open',{name:b.dataset.opendoc}).then(r=>toast('Membuka '+esc(r.name)+' dengan aplikasi default…','ok')).catch(err=>toast(esc(err.message),'err'));
-});
 /* ================= browser ================= */
 function renderBrowser(){
   const e=STATE.engines;
@@ -524,9 +502,12 @@ function renderConfig(){
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#cf-save')){
-    api('/api/config',{site:$('#cf-site').value,email:$('#cf-email').value})
-      .then(async r=>{toast('Konfigurasi tersimpan','ok');STATE=await api('/api/state');renderAll();})
-      .catch(err=>toast(esc(err.message),'err'));
+    openSudoModal('Simpan Konfigurasi','Menulis <span style="font-family:var(--mono)">/etc/cctv-sppg/config.json</span> — butuh hak root.',
+      async pass=>{
+        await api('/api/config',{site:$('#cf-site').value,email:$('#cf-email').value,password:pass});
+        toast('Konfigurasi tersimpan','ok');
+        STATE=await api('/api/state');renderAll();
+      });
     return;
   }
   if(e.target.closest('#cf-validate')){

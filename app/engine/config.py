@@ -6,6 +6,8 @@ import os
 import pathlib
 from typing import Optional
 
+from .common import is_root, run_root_input
+
 CONFIG_PATH = pathlib.Path(os.environ.get("CCTV_SPPG_CONFIG", "/etc/cctv-sppg/config.json"))
 OWNER_KEYFILE = pathlib.Path(os.environ.get("CCTV_SPPG_OWNER_KEY", "/root/.owner_tskey"))
 LOGFILE = pathlib.Path(os.environ.get("CCTV_SPPG_LOG", "/var/log/cctv_sppg_console.log"))
@@ -26,19 +28,27 @@ def load() -> dict:
     return cfg
 
 
-def save(update: dict) -> dict:
+def save(update: dict, password: Optional[str] = None) -> dict:
+    """Simpan config. Tanpa root (app user biasa) → tulis via sudo -S tee
+    (password dari UI, tidak disimpan/log)."""
     cfg = load()
     for k in ("site", "email"):
         if k in update and update[k] is not None:
             cfg[k] = str(update[k]).strip()
     if "site" in update and update["site"] and not update["site"].strip():
         raise ValueError("ID SPPG tidak boleh hanya spasi")
-    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
-    try:
-        os.chmod(CONFIG_PATH, 0o600)
-    except OSError:
-        pass
+    text = json.dumps(cfg, indent=2, ensure_ascii=False)
+    if is_root():
+        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG_PATH.write_text(text)
+        try:
+            os.chmod(CONFIG_PATH, 0o600)
+        except OSError:
+            pass
+    else:
+        script = (f"mkdir -p '{CONFIG_PATH.parent}' && "
+                  f"tee '{CONFIG_PATH}' >/dev/null && chmod 600 '{CONFIG_PATH}'")
+        run_root_input(["bash", "-c", script], password, payload=text + "\n")
     log("config disimpan")
     return cfg
 

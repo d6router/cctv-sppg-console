@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .engine import agent, browser, config, docs, journal, maint, netplan, nettest, services, sysinfo, vpn
+from .engine import agent, browser, config, journal, maint, netplan, nettest, services, sysinfo, vpn
 from .engine.common import EngineError, verify_sudo
 
 FRONTEND_DIR = Path(os.environ.get("CCTV_SPPG_FRONTEND",
@@ -54,6 +54,7 @@ class NetTestBody(BaseModel):
 class ConfigBody(BaseModel):
     site: str = ""
     email: str = ""
+    password: str = ""
 
 
 class MaintBody(BaseModel):
@@ -65,10 +66,6 @@ class MaintBody(BaseModel):
 
 class OpenBody(BaseModel):
     url: str
-
-
-class DocOpenBody(BaseModel):
-    name: str
 
 
 def _err(e: Exception, code: int = 400):
@@ -177,8 +174,10 @@ def api_config(body: ConfigBody):
         _err(ValueError("ID SPPG dan email kepala wajib diisi."))
     if "@" not in body.email:
         _err(ValueError("Format email tidak valid."))
+    if not verify_sudo(body.password):
+        _err(PermissionError("Password sudo salah atau belum diisi."))
     try:
-        cfg = config.save({"site": body.site, "email": body.email})
+        cfg = config.save({"site": body.site, "email": body.email}, password=body.password)
         return {"ok": True, "config": {**cfg, "owner_key": config.owner_key_saved()}}
     except Exception as e:
         _err(e)
@@ -261,19 +260,6 @@ def api_browser_install(body: PasswordBody):
     try:
         return browser.install_chrome(body.password)
     except Exception as e:
-        _err(e)
-
-
-@app.get("/api/docs")
-def api_docs():
-    return {"docs": docs.list_docs(), "dir": str(docs.docs_dir())}
-
-
-@app.post("/api/docs/open")
-def api_docs_open(body: DocOpenBody):
-    try:
-        return docs.open_doc(body.name)
-    except EngineError as e:
         _err(e)
 
 

@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "== 1/5 Dependency sistem (GUI GTK + plugin Qt + tool jaringan) =="
+echo "== 1/4 Dependency sistem (GUI GTK + plugin Qt + tool jaringan) =="
 sudo apt-get update -q
 sudo apt-get install -y -q \
   python3-venv python3-pip python3-gi python3-gi-cairo \
@@ -20,23 +20,14 @@ sudo apt-get install -y -q \
   libxcb-xfixes0 libxcb-xinput0 \
   traceroute build-essential
 
-echo "== 2/5 Virtual environment (system site-packages: gi GUI terlihat) =="
+echo "== 2/4 Virtual environment (system site-packages: gi GUI terlihat) =="
 python3 -m venv --system-site-packages .venv
 .venv/bin/pip install -q -r requirements.txt pyinstaller
 
-echo "== 3/5 Dokumen tutorial =="
-mkdir -p app/assets/docs
-if [ -z "$(ls -A app/assets/docs 2>/dev/null)" ]; then
-  echo "   Folder app/assets/docs masih kosong."
-  echo "   Salin dokumen (buku-panduan.pdf, video-tutorial.mp4, sk-juknis.pdf,"
-  echo "   sosialisasi.pdf) ke app/assets/docs/ lalu jalankan ulang ./setup.sh"
-  echo "   — atau lanjut tanpa dokumen (tab Tutorial akan kosong)."
-fi
-
-echo "== 4/5 Build aplikasi =="
+echo "== 3/4 Build aplikasi =="
 ./build.sh
 
-echo "== 5/5 Pasang ke /opt + shortcut menu =="
+echo "== 4/4 Pasang ke /opt + shortcut menu =="
 sudo rm -rf /opt/cctv-sppg-console
 sudo cp -r dist/cctv-sppg-console /opt/
 sudo cp cctv-sppg-console.desktop /usr/share/applications/ 2>/dev/null || true

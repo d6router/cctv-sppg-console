@@ -13,7 +13,6 @@ Pengganti modern `cctv_sppg_menu.sh` v1.9.2 — tanpa terminal menu, semua lewat
 | Layanan | Restart/Stop/Start unit systemd (verifikasi password sudo per aksi) |
 | Jaringan | DHCP ↔ Static via netplan (backup otomatis, rollback 15 detik, tailscale terkunci) + Test ping/traceroute/cek-port |
 | Log Live | Streaming `journalctl -f` per unit |
-| Tutorial | Dokumen bundel: buku panduan, video tutorial, SK juknis, sosialisasi (offline) |
 | Browser | Pintasan dashboard SIPGN / Web UI NVR / kamera → Google Chrome |
 | Konfigurasi | ID SPPG + email kepala (`/etc/cctv-sppg/config.json`) |
 | Maintenance | Reinstall/uninstall agent, reset VPN, uninstall Tailscale (wajib ketik HAPUS) |
@@ -31,10 +30,8 @@ cd cctv-sppg-console && ./setup.sh
 1. Install dependency sistem — GUI GTK (`python3-gi`, `gir1.2-webkit2-4.1`),
    plugin Qt (libxcb-*, libxkbcommon-x11), traceroute, build tool
 2. Buat venv `--system-site-packages` + install requirements + PyInstaller
-3. Siapkan folder dokumen `app/assets/docs` (salin PDF/MP4 internal ke sini
-   sebelum build, atau lewati — tab Tutorial kosong tapi app jalan)
-4. Build bundel (`./build.sh`)
-5. Pasang ke `/opt/cctv-sppg-console` + shortcut menu aplikasi
+3. Build bundel (`./build.sh`)
+4. Pasang ke `/opt/cctv-sppg-console` + shortcut menu aplikasi
 
 **Jalankan dari menu aplikasi** ("CCTV SPPG Console") atau terminal:
 
@@ -44,8 +41,7 @@ cd cctv-sppg-console && ./setup.sh
 
 Aplikasi berjalan sebagai **user biasa** — aksi yang butuh hak root
 (netplan, restart service, uninstall) meminta password sudo lewat jendela
-aplikasi (tidak disimpan/log di mana pun). Dokumen tutorial dibuka dengan
-aplikasi default milik user — PDF/video langsung terbuka normal.
+aplikasi (tidak disimpan/log di mana pun).
 
 ### Catatan jendela GUI
 

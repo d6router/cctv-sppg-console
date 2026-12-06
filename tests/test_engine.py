@@ -17,9 +17,8 @@ import pytest
 os.environ.setdefault("CCTV_SPPG_CONFIG", "/tmp/cctv-test/config.json")
 os.environ.setdefault("CCTV_SPPG_LOG", "/tmp/cctv-test/console.log")
 os.environ.setdefault("CCTV_SPPG_EXTRA_UNITS", "cctv-console-test")
-os.environ.setdefault("CCTV_SPPG_DOCS", str(pathlib.Path(__file__).parent.parent / "app" / "assets" / "docs"))
 
-from app.engine import agent, browser, common, config, docs, journal, maint, netplan, nettest, services, sysinfo, vpn
+from app.engine import agent, browser, common, config, journal, maint, netplan, nettest, services, sysinfo, vpn
 
 DUMMY = "cctv-console-test"
 UNIT_FILE = pathlib.Path("/etc/systemd/system") / f"{DUMMY}.service"
@@ -239,22 +238,6 @@ def test_browser_engines():
 def test_browser_open_rejects_bad():
     with pytest.raises(common.EngineError):
         browser.open_url("javascript:alert(1)")
-
-
-# ---------------- docs ----------------
-def test_docs_list():
-    lst = docs.list_docs()
-    names = {d["name"] for d in lst}
-    assert {"buku-panduan.pdf", "video-tutorial.mp4", "sk-juknis.pdf", "sosialisasi.pdf"} <= names
-    v = [d for d in lst if d["name"] == "video-tutorial.mp4"][0]
-    assert v["size_mb"] > 100
-
-
-def test_docs_open_traversal_blocked():
-    with pytest.raises(common.EngineError):
-        docs.open_doc("../../etc/passwd")
-    with pytest.raises(common.EngineError):
-        docs.open_doc("tidak-ada.pdf")
 
 
 # ---------------- common ----------------
