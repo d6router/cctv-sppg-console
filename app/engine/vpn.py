@@ -17,7 +17,9 @@ def _probe(sock: str | None = None) -> dict:
         cmd += [f"--socket={sock}"]
     cmd += ["status"]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
+        # timeout pendek: /api/state dipanggil saat startup — 2×6s + version 5s
+        # pernah membuat total >15s dan app "tidak muncul" (v0.5.6)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=3)
     except subprocess.TimeoutExpired:
         return {"state": "OFFLINE", "ip": "-"}
     out = (r.stdout or "").strip().splitlines()
@@ -36,7 +38,7 @@ def status() -> dict:
 
 def version() -> str:
     try:
-        r = subprocess.run(["tailscale", "version"], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["tailscale", "version"], capture_output=True, text=True, timeout=3)
         if r.stdout.strip():
             return r.stdout.splitlines()[0].strip()
     except Exception:

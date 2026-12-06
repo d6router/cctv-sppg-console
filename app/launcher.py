@@ -43,15 +43,17 @@ def start_backend(port: int):
     return t
 
 
-def wait_backend(url: str, deadline: float = 15.0) -> bool:
+def wait_backend(url: str, deadline: float = 45.0) -> bool:
+    # VM low-end + probe VPN yang menghabiskan timeout-nya bisa ~20s untuk
+    # request pertama — 15s terlalu pendek (root cause "app tidak muncul")
     end = time.time() + deadline
     while time.time() < end:
         try:
-            with urllib.request.urlopen(url, timeout=2) as r:
+            with urllib.request.urlopen(url, timeout=30) as r:
                 if r.status == 200:
                     return True
         except Exception:
-            time.sleep(0.3)
+            time.sleep(0.5)
     return False
 
 
@@ -74,8 +76,10 @@ def main() -> int:
     start_backend(port)
     ok = wait_backend(f"http://127.0.0.1:{port}/api/state")
     if not ok:
-        print("[FAIL] backend tidak siap dalam 15 detik", file=sys.stderr, flush=True)
+        print("[FAIL] backend tidak siap dalam 45 detik", file=sys.stderr, flush=True)
+        print("[INFO] coba jalankan lagi:  /opt/cctv-sppg-console/cctv-sppg-console", file=sys.stderr, flush=True)
         return 1
+    print("[OK] backend siap", flush=True)
 
     if args.server:
         print(f"[OK] backend berjalan: http://127.0.0.1:{port} (mode headless)", flush=True)
