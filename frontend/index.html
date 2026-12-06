@@ -487,6 +487,11 @@ function renderSetupSteps(){
     </div>`).join('')}</div>`;
 }
 document.addEventListener('click',e=>{
+  const cp=e.target.closest('[data-copy-ts]');
+  if(cp){navigator.clipboard.writeText('curl -fsSL https://vpn-cctv.bgn.go.id/setup-linux | bash')
+    .then(()=>toast('Perintah tersalin — buka Terminal, tempel (Ctrl+Shift+V), Enter','ok'))
+    .catch(()=>toast('Gagal menyalin otomatis — salin manual: curl -fsSL https://vpn-cctv.bgn.go.id/setup-linux | bash','err'));
+    return;}
   const j=e.target.closest('[data-jump]');
   if(j){goTab(j.dataset.jump);return;}
   const rf=e.target.closest('[data-act="refresh"]');
@@ -560,7 +565,7 @@ document.addEventListener('click',e=>{
 });
 /* ================= maintenance ================= */
 const MAINT=[
-  {id:'ts-install',title:'Install / Reinstall Tailscale (VPN BGN)',desc:'Jalur resmi onboarding BGN — script setup-linux dijalankan otomatis, tanpa input apa pun. Setelah itu enrollment pakai perintah tailscale up dari dashboard BGN.',icon:'shield',need:''},
+  {id:'ts-install',title:'Install / Reinstall Tailscale (VPN BGN)',desc:'Jalur resmi onboarding BGN — script setup-linux dijalankan otomatis, tanpa input apa pun. Kalau installer minta terminal, pakai tombol Salin perintah → tempel di Terminal → jalankan.',icon:'shield',need:''},
   {id:'agent-reinstall',title:'Re-install ONVIF Agent',desc:'Tempel URL/perintah instalasi dari dashboard BGN, lalu jalankan (divalidasi domain resmi).',icon:'refresh',need:''},
   {id:'agent-uninstall',title:'Uninstall ONVIF Agent',desc:'Hapus agen + unit systemd. Perlu ketik HAPUS.',icon:'trash',need:'HAPUS'},
   {id:'vpn-reset',title:'Reset VPN BGN (logout)',desc:'Tailscale logout — node keluar dari tailnet SIPGN, perlu re-enrollment BGN.',icon:'shield',need:''},
@@ -575,6 +580,7 @@ function renderMaint(){
       <div class="s-main"><div class="s-name" style="font-family:inherit;font-weight:600">${esc(m.title)}</div><div class="s-desc">${esc(m.desc)}</div>
       ${m.banner?`<div class="m-warn errbg" style="margin-top:8px">⚠ ${esc(m.banner)}</div>`:''}
       ${m.id==='agent-reinstall'?`<div style="margin-top:8px"><input id="ai-url" placeholder="URL script install resmi BGN (https://…)" style="width:100%;font-family:var(--mono);font-size:12px"></div>`:''}
+      ${m.id==='ts-install'?'<div style="margin-top:8px"><button class="btn" data-copy-ts>Salin perintah untuk Terminal</button></div>':''}
       </div>
       <button class="btn" data-maint="${m.id}">${ic(m.icon,13)} ${m.id==='ts-install'?'Install':(m.id.startsWith('agent-re')?'Re-install':'Jalankan')}</button>
     </div>`).join('')}`;
