@@ -1,6 +1,6 @@
 # CCTV SPPG Console — Mini-PC Monitoring · BGN
 
-Desktop app untuk mini PC monitoring CCTV SPPG (Ubuntu/Linux, jalankan sebagai root).
+Desktop app untuk mini PC monitoring CCTV SPPG (Ubuntu/Linux, berjalan sebagai user biasa).
 Pengganti modern `cctv_sppg_menu.sh` v1.9.2 — tanpa terminal menu, semua lewat UI.
 
 **100% offline** — UI berjalan dari backend lokal (`127.0.0.1` saja), tidak ada data yang dikirim keluar.
@@ -20,42 +20,40 @@ Pengganti modern `cctv_sppg_menu.sh` v1.9.2 — tanpa terminal menu, semua lewat
 
 ## Instalasi di mini PC target (Ubuntu 22.04/24.04 desktop)
 
+Satu perintah dari repo — semua dependency ter-install otomatis:
+
 ```bash
-# 1. Salin folder hasil build (satuan folder, jangan berantakan)
-sudo cp -r cctv-sppg-console /opt/
-# 2. Jalankan
-sudo /opt/cctv-sppg-console/cctv-sppg-console
-# 3. (opsional) shortcut menu aplikasi
-sudo cp cctv-sppg-console.desktop /usr/share/applications/
+git clone https://github.com/d6router/cctv-sppg-console.git
+cd cctv-sppg-console && ./setup.sh
 ```
 
-Aplikasi harus dijalankan dengan **sudo/root** — mengubah netplan & unit systemd butuh hak root.
-Mode GUI butuh **WebKitGTK**; kalau tidak ada, aplikasi otomatis fallback ke mode server
-(buka `http://127.0.0.1:<port>` di browser, port tampil di terminal).
+`setup.sh` secara berurutan:
+1. Install dependency sistem — GUI GTK (`python3-gi`, `gir1.2-webkit2-4.1`),
+   plugin Qt (libxcb-*, libxkbcommon-x11), traceroute, build tool
+2. Buat venv `--system-site-packages` + install requirements + PyInstaller
+3. Siapkan folder dokumen `app/assets/docs` (salin PDF/MP4 internal ke sini
+   sebelum build, atau lewati — tab Tutorial kosong tapi app jalan)
+4. Build bundel (`./build.sh`)
+5. Pasang ke `/opt/cctv-sppg-console` + shortcut menu aplikasi
 
-### Catatan jendela GUI (PyGObject)
+**Jalankan dari menu aplikasi** ("CCTV SPPG Console") atau terminal:
 
-Pywebview di Linux memakai backend GTK (`python3-gi`). `gi` adalah paket sistem dan **tidak
-ter-bundle** di binary di atas (dibangun dari mesin tanpa PyGObject). Dua opsi di mini PC:
+```bash
+/opt/cctv-sppg-console/cctv-sppg-console    # TANPA sudo
+```
 
-1. **Fallback terukur** — tanpa `gi`, aplikasi tetap jalan penuh lewat mode server di browser
-   (hanya jendela native yang tidak muncul). Cocok untuk monitoring latar.
-2. **GUI penuh** — build ulang di mini PC itu sendiri:
+Aplikasi berjalan sebagai **user biasa** — aksi yang butuh hak root
+(netplan, restart service, uninstall) meminta password sudo lewat jendela
+aplikasi (tidak disimpan/log di mana pun). Dokumen tutorial dibuka dengan
+aplikasi default milik user — PDF/video langsung terbuka normal.
 
-   ```bash
-   sudo apt install python3-gi gir1.2-webkit2-4.1 build-essential
-   python3 -m venv --system-site-packages .venv
-   . .venv/bin/activate && pip install -r requirements.txt pyinstaller pywebview
-   ./build.sh
-   ```
-   Dengan `--system-site-packages`, `gi` ikut terkumpul saat build → jendela native muncul.
-   Alternatif bila GTK bermasalah: bundel juga menyertakan backend **Qt** pywebview
-   (pip install pyqt5 di venv build → pywebview otomatis memakai Qt).
+### Catatan jendela GUI
 
-### Shortcut desktop
-
-`cctv-sppg-console.desktop` tersedia di folder ini — salin ke `/usr/share/applications/`,
-sesuaikan `Exec=` bila folder salinan berbeda dari `/opt/cctv-sppg-console`.
+Backend GUI dipilih otomatis oleh pywebview: GTK (`gi` dari apt, dipasang
+`setup.sh`) lebih dulu; kalau bermasalah, jatuh ke backend **Qt** yang
+ter-bundle (self-contained). Tanpa display (mis. uji lewat SSH), aplikasi
+otomatis mode server — buka `http://127.0.0.1:<port>` di browser
+(URL tampil di terminal), semua fitur tetap penuh.
 
 ## Kebutuhan eksternal (tidak di-bundel)
 
@@ -73,8 +71,8 @@ Semua yang hilang dilaporkan jujur di UI (`BELUM TERPASANG`), aplikasi tidak cra
 
 ## Ukuran bundel & opsi ramping
 
-Bundel penuh ≈ **256 MB** — sebagian besar dokumen tutorial (buku panduan 15MB, video 176MB,
-SK 10MB, sosialisasi 1.5MB). Kalau butuh bundel ramping (~80MB): hapus
+Bundel penuh ≈ **659 MB** (Qt self-contained + dokumen tutorial: buku panduan 15MB, video 176MB,
+SK 10MB, sosialisasi 1.5MB). Kalau butuh bundel ramping (~470MB): hapus
 `_internal/assets/docs/video-tutorial.mp4` — tab Tutorial tetap jalan, hanya video yang hilang
 (bisa disalurkan via Google Drive/link terpisah).
 
