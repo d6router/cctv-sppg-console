@@ -18,7 +18,7 @@ sudo apt-get install -y -q \
   libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 \
   libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 libxcb-randr0 \
   libxcb-xfixes0 libxcb-xinput0 \
-  curl wget gnupg ca-certificates \
+  curl wget gnupg ca-certificates lsb-release ufw \
   traceroute build-essential
 
 echo "== 2/4 Virtual environment (system site-packages: gi GUI terlihat) =="
