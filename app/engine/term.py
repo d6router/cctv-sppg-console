@@ -13,9 +13,10 @@ import subprocess
 from .common import EngineError
 from .config import VPN_SETUP_URL
 PRESETS = {
+    # sudo di dalam terminal interaktif → password diminta di TTY (bukan dari app)
     "ts-install": (
-        f"set -o pipefail; curl -fsSL '{VPN_SETUP_URL}' | bash "
-        f"|| wget -qO- '{VPN_SETUP_URL}' | bash"
+        f"sudo bash -c 'set -o pipefail; curl -fsSL \"{VPN_SETUP_URL}\" | bash "
+        f"|| wget -qO- \"{VPN_SETUP_URL}\" | bash'"
     ),
 }
 

@@ -31,8 +31,8 @@ def ts_install(password: str | None) -> dict:
     if not shutil.which("tailscale"):
         raise EngineError(
             "Installer BGN butuh terminal interaktif (prompt yang tak bisa dijawab dari aplikasi).\n"
-            "Jalankan manual di Terminal, lalu klik Verifikasi ulang di Dashboard:\n"
-            f"  curl -fsSL {VPN_SETUP_URL} | bash")
+            "Jalankan manual di Terminal (ketik password sudo di sana), lalu klik Verifikasi ulang di Dashboard:\n"
+            f"  sudo bash -c 'set -o pipefail; curl -fsSL {VPN_SETUP_URL} | bash'")
     return {"out": f"Tailscale terinstall ({(out[-1][:120] if out else 'setup-linux BGN selesai')}). "
                    f"Enrollment: jalankan perintah 'tailscale up' dari dashboard BGN."}
 

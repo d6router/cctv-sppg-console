@@ -494,13 +494,13 @@ function renderSetupSteps(){
 document.addEventListener('click',e=>{
   const tt=e.target.closest('[data-term-ts]');
   if(tt){api('/api/terminal',{preset:'ts-install'})
-    .then(r=>toast('Terminal dibuka ('+esc(r.term)+') — jawab prompt installer di sana','ok'))
+    .then(r=>toast('Terminal dibuka ('+esc(r.term)+') — ketik password sudo di sana saat diminta','ok'))
     .catch(err=>toast(esc(err.message),'err'));
     return;}
   const cp=e.target.closest('[data-copy-ts]');
-  if(cp){navigator.clipboard.writeText('curl -fsSL https://vpn-cctv.bgn.go.id/setup-linux | bash')
-    .then(()=>toast('Perintah tersalin — buka Terminal, tempel (Ctrl+Shift+V), Enter','ok'))
-    .catch(()=>toast('Gagal menyalin otomatis — salin manual: curl -fsSL https://vpn-cctv.bgn.go.id/setup-linux | bash','err'));
+  if(cp){navigator.clipboard.writeText("sudo bash -c 'set -o pipefail; curl -fsSL https://vpn-cctv.bgn.go.id/setup-linux | bash || wget -qO- https://vpn-cctv.bgn.go.id/setup-linux | bash'")
+    .then(()=>toast('Perintah tersalin — buka Terminal, tempel (Ctrl+Shift+V), Enter, ketik password sudo','ok'))
+    .catch(()=>toast('Gagal menyalin otomatis — salin manual dari catatan','err'));
     return;}
   const j=e.target.closest('[data-jump]');
   if(j){goTab(j.dataset.jump);return;}
