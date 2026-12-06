@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import os
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -54,6 +55,15 @@ def wait_backend(url: str, deadline: float = 15.0) -> bool:
     return False
 
 
+def open_in_browser(url: str):
+    """GUI gagal → dashboard tetap TERLIHAT di browser default (jangan diam)."""
+    try:
+        subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(f"[INFO] dashboard dibuka di browser default: {url}", flush=True)
+    except Exception as e:
+        print(f"[INFO] buka manual di browser: {url} (xdg-open gagal: {e})", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="CCTV SPPG Console")
     ap.add_argument("--server", action="store_true", help="mode headless (tanpa jendela)")
@@ -79,7 +89,7 @@ def main() -> int:
     # proses dan try/except tidak bisa menangkapnya. Langsung mode server.
     if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         print("[WARN] tidak ada display GUI (DISPLAY kosong) — fallback mode server.", flush=True)
-        print(f"      Buka manual di browser: http://127.0.0.1:{port}", flush=True)
+        open_in_browser(f"http://127.0.0.1:{port}")
         try:
             while True:
                 time.sleep(3600)
@@ -100,7 +110,7 @@ def main() -> int:
         print(f"[WARN] jendela GUI tidak tersedia ({e.__class__.__name__}: {e}) — fallback mode server.", flush=True)
         print("[INFO] Untuk jendela desktop di mini PC:", flush=True)
         print("       sudo apt install python3-gi python3-gi-cairo gir1.2-webkit2-4.1", flush=True)
-        print(f"      Buka manual di browser: http://127.0.0.1:{port}", flush=True)
+        open_in_browser(f"http://127.0.0.1:{port}")
         try:
             while True:
                 time.sleep(3600)

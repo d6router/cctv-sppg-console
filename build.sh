@@ -8,9 +8,14 @@ if [ ! -x .venv/bin/pip ]; then
   python3 -m venv .venv
   .venv/bin/pip install -r requirements.txt
 fi
-.venv/bin/pip install -q pyinstaller pywebview
+.venv/bin/pip install -q -r requirements.txt
 
 rm -rf build dist
+# PIN versi + backend Qt eksplisit (PyQt5+PyQtWebEngine+qtpy) — pola build yang
+# terbukti normal. Tanpa pin, pip mengambil pywebview terbaru (bisa mengubah
+# backend/deteksi GUI → jendela tidak muncul, app jatuh diam ke mode server).
+.venv/bin/pip install -q 'pyinstaller>=6,<7' 'pywebview>=5,<6' \
+  'PyQt5==5.15.*' 'PyQtWebEngine==5.15.*' qtpy
 .venv/bin/pyinstaller app.spec --noconfirm
 
 # Ramping: pywebview pakai Qt widgets/QtWebEngine — QML & terjemahan non-en tak dipakai
