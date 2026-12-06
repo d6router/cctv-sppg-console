@@ -11,6 +11,7 @@ from .common import is_root, run_root_input
 CONFIG_PATH = pathlib.Path(os.environ.get("CCTV_SPPG_CONFIG", "/etc/cctv-sppg/config.json"))
 OWNER_KEYFILE = pathlib.Path(os.environ.get("CCTV_SPPG_OWNER_KEY", "/root/.owner_tskey"))
 LOGFILE = pathlib.Path(os.environ.get("CCTV_SPPG_LOG", "/var/log/cctv_sppg_console.log"))
+INSTALL_LOG = pathlib.Path(os.environ.get("CCTV_SPPG_INSTALL_LOG", "/var/log/cctv_sppg_install.log"))
 
 ALLOWED_INSTALL_HOSTS = ["vpn-cctv.bgn.go.id", "tailscale.com", "tailscale.io"]
 

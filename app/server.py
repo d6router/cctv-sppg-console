@@ -228,6 +228,18 @@ class TermBody(BaseModel):
     preset: str
 
 
+@app.get("/api/install-log")
+def api_install_log():
+    """Tail log installer terakhir untuk modal Progres (file 644 — bisa dibaca app)."""
+    try:
+        data = config.INSTALL_LOG.read_text(errors="replace")
+        return {"tail": data[-6000:]}
+    except FileNotFoundError:
+        return {"tail": ""}
+    except Exception as e:
+        _err(e)
+
+
 @app.post("/api/terminal")
 def api_terminal(body: TermBody):
     """Buka terminal desktop user dengan preset (whitelist) — tanpa password:

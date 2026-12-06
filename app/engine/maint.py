@@ -14,6 +14,17 @@ from .common import EngineError, is_root, run, run_root
 VPN_SETUP_URL = config.VPN_SETUP_URL  # alias — satu sumber di config.py
 
 
+def _run_logged(inner: str, password: str | None, timeout: int) -> subprocess.CompletedProcess:
+    """Jalankan installer berhak root + catat seluruh output ke INSTALL_LOG (644)
+    supaya UI bisa menampilkan progres live (modal Progres membaca file ini)."""
+    log = str(config.INSTALL_LOG)
+    outer = (
+        f": > '{log}'; set -o pipefail; {inner} 2>&1 | tee -a '{log}'; "
+        f"rc=${{PIPESTATUS[0]}}; chmod 644 '{log}' 2>/dev/null; exit $rc"
+    )
+    return run_root(["bash", "-c", outer], timeout=timeout)
+
+
 def ts_install(password: str | None) -> dict:
     """Install Tailscale via setup-linux BGN — jalur resmi, TANPA input URL dari user
     (pemisahan alur sesuai menu.sh: Tailscale hardcoded, ONVIF-Agent yang pakai input).
@@ -25,8 +36,8 @@ def ts_install(password: str | None) -> dict:
     if shutil.which("tailscale") and run(["systemctl", "is-active", "tailscaled"]).returncode == 0:
         raise EngineError("Tailscale sudah terinstall & berjalan — pakai Reset VPN bila perlu logout.")
     inner = f"set -o pipefail; curl -fsSL '{VPN_SETUP_URL}' | bash || wget -qO- '{VPN_SETUP_URL}' | bash"
-    # script -qec: PTY semu — script installer BGN yang membaca /dev/tty tidak crash
-    r = run_root(["script", "-qec", inner, "/dev/null"], timeout=180)
+    # PTY semu (script -qec) + log live ke INSTALL_LOG
+    r = _run_logged(f"script -qec \"{inner}\" /dev/null", password, timeout=180)
     out = (r.stdout or "").strip().splitlines()
     if not shutil.which("tailscale"):
         raise EngineError(
@@ -119,7 +130,7 @@ def agent_install(url: str, password: str | None = None) -> dict:
     if not config.install_host_allowed(url):
         raise EngineError("URL bukan dari saluran resmi (allowlist: vpn-cctv.bgn.go.id / tailscale.com).")
     _need_sudo(password)
-    r = run_root(["bash", "-c", f"curl -fsSL {shlex.quote(url)} | bash"], timeout=600)
+    r = _run_logged(f"curl -fsSL {shlex.quote(url)} | bash", password, timeout=600)
     if r.returncode != 0:
         raise EngineError("Install script gagal — " + (r.stderr or r.stdout or "")[-300:])
     c = run(["systemctl", "is-active", "onvif-agent"], timeout=8)
