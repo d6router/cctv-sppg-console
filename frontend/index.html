@@ -518,7 +518,8 @@ document.addEventListener('click',e=>{
 });
 /* ================= maintenance ================= */
 const MAINT=[
-  {id:'agent-reinstall',title:'Re-install ONVIF Agent',desc:'Uninstall agen dulu, lalu tempel URL install resmi BGN untuk pasang ulang.',icon:'refresh',need:''},
+  {id:'ts-install',title:'Install / Reinstall Tailscale (VPN BGN)',desc:'Jalur resmi onboarding BGN — script setup-linux dijalankan otomatis, tanpa input apa pun. Setelah itu enrollment pakai perintah tailscale up dari dashboard BGN.',icon:'shield',need:''},
+  {id:'agent-reinstall',title:'Re-install ONVIF Agent',desc:'Tempel URL/perintah instalasi dari dashboard BGN, lalu jalankan (divalidasi domain resmi).',icon:'refresh',need:''},
   {id:'agent-uninstall',title:'Uninstall ONVIF Agent',desc:'Hapus agen + unit systemd. Perlu ketik HAPUS.',icon:'trash',need:'HAPUS'},
   {id:'vpn-reset',title:'Reset VPN BGN (logout)',desc:'Tailscale logout — node keluar dari tailnet SIPGN, perlu re-enrollment BGN.',icon:'shield',need:''},
   {id:'owner-reset',title:'Reset Remote Owner',desc:'Logout daemon owner; key /root/.owner_tskey dipakai re-login otomatis.',icon:'key',need:''},
@@ -533,7 +534,7 @@ function renderMaint(){
       ${m.banner?`<div class="m-warn errbg" style="margin-top:8px">⚠ ${esc(m.banner)}</div>`:''}
       ${m.id==='agent-reinstall'?`<div style="margin-top:8px"><input id="ai-url" placeholder="URL script install resmi BGN (https://…)" style="width:100%;font-family:var(--mono);font-size:12px"></div>`:''}
       </div>
-      <button class="btn" data-maint="${m.id}">${ic(m.icon,13)} ${m.id.startsWith('agent-re')?'Re-install':'Jalankan'}</button>
+      <button class="btn" data-maint="${m.id}">${ic(m.icon,13)} ${m.id==='ts-install'?'Install':(m.id.startsWith('agent-re')?'Re-install':'Jalankan')}</button>
     </div>`).join('')}`;
 }
 document.addEventListener('click',e=>{
@@ -542,7 +543,7 @@ document.addEventListener('click',e=>{
   const m=MAINT.find(x=>x.id===b.dataset.maint);
   openSudoModal(m.title,`${esc(m.desc)}${m.banner?`<div class="m-warn errbg">⚠ ${esc(m.banner)}</div>`:''}
     ${m.need?`<div class="m-warn errbg">Aksi destruktif — ketik <b>${m.need}</b> untuk konfirmasi.</div><div class="field"><label>Konfirmasi</label><input id="m-confirm" placeholder="${m.need}"></div>`:''}
-    ${m.id==='agent-reinstall'?'<div class="field"><label>URL install resmi BGN</label><input id="m-url" placeholder="https://vpn-cctv.bgn.go.id/setup-linux"></div>':''}`,
+    ${m.id==='agent-reinstall'?'<div class="field"><label>URL / perintah instalasi dari dashboard BGN</label><input id="m-url" placeholder="https://…  (URL script agent resmi)"></div>':''}`,
     async (pass, extra)=>{
       extra=extra||{};
       const body={action:m.id==='agent-reinstall'?'agent-install':m.id,password:pass,confirm:extra.confirm||'',url:extra.url||''};

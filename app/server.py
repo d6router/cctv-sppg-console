@@ -227,6 +227,7 @@ def _level(line: str) -> str:
 @app.post("/api/maint")
 def api_maint(body: MaintBody):
     actions = {
+        "ts-install": lambda: maint.ts_install(body.password),
         "agent-uninstall": lambda: maint.agent_uninstall(body.password),
         "agent-install": lambda: maint.agent_install(body.url, body.password),
         "vpn-reset": lambda: maint.vpn_reset(body.password),

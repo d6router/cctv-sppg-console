@@ -6,9 +6,31 @@ ts_full (uninstall Tailscale total) WAJIB confirm == "HAPUS".
 from __future__ import annotations
 
 import shlex
+import shutil
 
 from . import config
 from .common import EngineError, is_root, run, run_root
+
+VPN_SETUP_URL = "https://vpn-cctv.bgn.go.id/setup-linux"  # sama dengan menu.sh v1.9.2
+
+
+def ts_install(password: str | None) -> dict:
+    """Install Tailscale via setup-linux BGN — jalur resmi, TANPA input URL dari user
+    (pemisahan alur sesuai menu.sh: Tailscale hardcoded, ONVIF-Agent yang pakai input)."""
+    _need_sudo(password)
+    if shutil.which("tailscale") and run(["systemctl", "is-active", "tailscaled"]).returncode == 0:
+        raise EngineError("Tailscale sudah terinstall & berjalan — pakai Reset VPN bila perlu logout.")
+    script = (
+        f"set -o pipefail; "
+        f"curl -fsSL '{VPN_SETUP_URL}' | bash || "
+        f"wget -qO- '{VPN_SETUP_URL}' | bash"
+    )
+    r = run_root(["bash", "-c", script], timeout=180)
+    out = (r.stdout or "").strip().splitlines()
+    if not shutil.which("tailscale"):
+        raise EngineError("Setup selesai tetapi binari tailscale tidak ditemukan — cek Log Live.")
+    return {"out": f"Tailscale terinstall ({(out[-1][:120] if out else 'setup-linux BGN selesai')}). "
+                   f"Enrollment: jalankan perintah 'tailscale up' dari dashboard BGN."}
 
 OWNER_SOCK = "/run/tailscaled-owner.sock"
 
