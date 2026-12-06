@@ -42,12 +42,14 @@ def save(update: dict, password: Optional[str] = None) -> dict:
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
         CONFIG_PATH.write_text(text)
         try:
-            os.chmod(CONFIG_PATH, 0o600)
+            # 644: app (user biasa) harus bisa MEMBACA config utk UI;
+            # menulis hanya via sudo. Jangan 600 root — UI jadi blank.
+            os.chmod(CONFIG_PATH, 0o644)
         except OSError:
             pass
     else:
         script = (f"mkdir -p '{CONFIG_PATH.parent}' && "
-                  f"tee '{CONFIG_PATH}' >/dev/null && chmod 600 '{CONFIG_PATH}'")
+                  f"tee '{CONFIG_PATH}' >/dev/null && chmod 644 '{CONFIG_PATH}'")
         run_root_input(["bash", "-c", script], password, payload=text + "\n")
     log("config disimpan")
     return cfg
