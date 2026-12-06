@@ -24,6 +24,11 @@ def allowed_units() -> set:
     return {u for u, _ in WATCH} | _extra_units()
 
 
+def _unit_exists(unit: str) -> bool:
+    # systemctl show MENGBOHONGI unit hilang (returns "inactive", rc 0) — pakai cat
+    return run(["systemctl", "cat", unit], timeout=6).returncode == 0
+
+
 def _since(unit: str) -> str:
     r = run(["systemctl", "show", unit, "-p", "ExecMainStartTimestamp", "--value"], timeout=6)
     return r.stdout.strip() or "-"
@@ -32,6 +37,9 @@ def _since(unit: str) -> str:
 def list_services() -> list:
     out = []
     for unit, desc in WATCH:
+        if not _unit_exists(unit):
+            out.append({"name": unit, "desc": desc, "state": "not_installed", "since": "-"})
+            continue
         r = run(["systemctl", "show", unit, "-p", "ActiveState", "--value"], timeout=6)
         state = (r.stdout or "").strip() or "not-found"
         if state in ("not-found", "unknown"):
@@ -43,6 +51,9 @@ def list_services() -> list:
         out.append({"name": unit, "desc": desc, "state": state, "since": _since(unit) if state == "running" else "-"})
     # unit tambahan (untuk QA / integrasi)
     for unit in sorted(_extra_units()):
+        if not _unit_exists(unit):
+            out.append({"name": unit, "desc": "(unit tambahan)", "state": "not_installed", "since": "-"})
+            continue
         r = run(["systemctl", "show", unit, "-p", "ActiveState", "--value"], timeout=6)
         state = (r.stdout or "").strip() or "not-found"
         if state == "active":
@@ -58,6 +69,8 @@ def act(unit: str, action: str, password: str | None = None) -> dict:
         raise EngineError(f"Aksi '{action}' tidak dikenal (harus restart/stop/start).")
     if unit not in allowed_units():
         raise EngineError(f"Unit '{unit}' tidak ada dalam daftar yang boleh dikontrol.")
+    if not _unit_exists(unit):
+        raise EngineError(f"Layanan '{unit}' tidak terinstall di sistem ini — tidak ada yang perlu dijalankan.")
     r = run_root(["systemctl", action, unit], password=password, timeout=30)
     c = run(["systemctl", "show", unit, "-p", "ActiveState", "--value"], timeout=6)
     state = (c.stdout or "").strip()

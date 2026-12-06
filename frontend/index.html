@@ -307,12 +307,12 @@ function renderDash(){
 function renderServices(){
   $('#stage-services').innerHTML=`<div class="h1">Layanan <small>systemd</small></div>
     <div class="sub">Restart / stop / start unit utama. Setiap aksi diminta verifikasi password sudo — password hanya dipakai sekali, tidak pernah disimpan.</div>
-    ${SVC.filter(s=>s.name!=='systemd-timesyncd'||true).map(s=>{
+    ${SVC.map(s=>{
       const canStart=s.state==='stopped'||s.state==='failed';
       const canStop=s.state==='running';
       return `<div class="svc" data-svc="${esc(s.name)}">
       <div class="s-ic">${ic(s.name.startsWith('tail')?'shield':s.name==='ssh'?'key':'chip')}</div>
-      <div class="s-main"><div class="s-name">${esc(s.name)}</div><div class="s-desc">${esc(s.desc)} ${s.since&&s.since!=='-'?'· sejak '+esc(s.since):''}</div></div>
+      <div class="s-main"><div class="s-name">${esc(s.name)}</div><div class="s-desc">${esc(s.desc)} ${s.since&&s.since!=='-'?'· sejak '+esc(s.since):(s.state==='not_installed'?'<span style="color:var(--dim)">— unit tidak ada di sistem ini</span>':'')}</div></div>
       ${pill(s.state==='running'?'running':s.state==='stopped'?'stopped':s.state==='failed'?'failed':s.state==='not_installed'?'not_installed':s.state)}
       <div class="s-btns">
         ${canStop?`<button class="btn" data-act="restart" data-unit="${esc(s.name)}">${ic('refresh',13)} Restart</button><button class="btn danger" data-act="stop" data-unit="${esc(s.name)}">${ic('stop',13)} Stop</button>`:''}
