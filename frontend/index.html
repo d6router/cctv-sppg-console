@@ -543,8 +543,9 @@ document.addEventListener('click',e=>{
   openSudoModal(m.title,`${esc(m.desc)}${m.banner?`<div class="m-warn errbg">⚠ ${esc(m.banner)}</div>`:''}
     ${m.need?`<div class="m-warn errbg">Aksi destruktif — ketik <b>${m.need}</b> untuk konfirmasi.</div><div class="field"><label>Konfirmasi</label><input id="m-confirm" placeholder="${m.need}"></div>`:''}
     ${m.id==='agent-reinstall'?'<div class="field"><label>URL install resmi BGN</label><input id="m-url" placeholder="https://vpn-cctv.bgn.go.id/setup-linux"></div>':''}`,
-    async pass=>{
-      const body={action:m.id==='agent-reinstall'?'agent-install':m.id,password:pass,confirm:$('#m-confirm')?$('#m-confirm').value:'',url:$('#m-url')?$('#m-url').value.trim():''};
+    async (pass, extra)=>{
+      extra=extra||{};
+      const body={action:m.id==='agent-reinstall'?'agent-install':m.id,password:pass,confirm:extra.confirm||'',url:extra.url||''};
       const r=await api('/api/maint',body);
       toast(esc(r.out||'Aksi dijalankan'),'ok');
       $('#mc-'+m.id).classList.add('done');
@@ -567,12 +568,17 @@ function openSudoModal(title,desc,onOk){
   ov.querySelector('#sudo-go').onclick=async()=>{
     const p=ov.querySelector('#sudo-pass').value;
     if(!p){toast('Password sudo belum diisi','warn');return;}
+    // Nilai field modal (konfirmasi HAPUS / URL) dibaca SEBELUM modal ditutup
+    const extra={};
+    const mc=ov.querySelector('#m-confirm'), mu=ov.querySelector('#m-url');
+    if(mc)extra.confirm=mc.value;
+    if(mu)extra.url=mu.value.trim();
     const btn=ov.querySelector('#sudo-go');btn.disabled=true;
     try{
       const v=await api('/api/verify-sudo',{password:p});
       if(!v.ok)throw new Error('Password sudo salah.');
       ov.remove();
-      await onOk(p);
+      await onOk(p, extra);
     }catch(e){toast(esc(e.message),'err');btn.disabled=false;}
   };
 }
