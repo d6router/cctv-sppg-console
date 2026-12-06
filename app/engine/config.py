@@ -14,6 +14,8 @@ LOGFILE = pathlib.Path(os.environ.get("CCTV_SPPG_LOG", "/var/log/cctv_sppg_conso
 
 ALLOWED_INSTALL_HOSTS = ["vpn-cctv.bgn.go.id", "tailscale.com", "tailscale.io"]
 
+VPN_SETUP_URL = "https://vpn-cctv.bgn.go.id/setup-linux"  # jalur resmi onboarding BGN (satu sumber)
+
 DEFAULTS = {"site": "", "email": "", "host": "", "extra_install_hosts": []}
 
 

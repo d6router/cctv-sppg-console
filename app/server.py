@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .engine import agent, browser, config, journal, maint, netplan, nettest, services, sysinfo, vpn
+from .engine import agent, browser, config, journal, maint, netplan, nettest, services, sysinfo, term, vpn
 from .engine.common import EngineError, verify_sudo
 
 FRONTEND_DIR = Path(os.environ.get("CCTV_SPPG_FRONTEND",
@@ -222,6 +222,20 @@ def _level(line: str) -> str:
     if " warn " in low or "[warn" in low or "warning" in low:
         return "warn"
     return "info"
+
+
+class TermBody(BaseModel):
+    preset: str
+
+
+@app.post("/api/terminal")
+def api_terminal(body: TermBody):
+    """Buka terminal desktop user dengan preset (whitelist) — tanpa password:
+    tidak ada aksi root di sini, installer minta passwordnya sendiri di terminal."""
+    try:
+        return term.open_terminal(body.preset)
+    except Exception as e:
+        _err(e)
 
 
 @app.post("/api/maint")

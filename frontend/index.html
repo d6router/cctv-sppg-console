@@ -487,6 +487,11 @@ function renderSetupSteps(){
     </div>`).join('')}</div>`;
 }
 document.addEventListener('click',e=>{
+  const tt=e.target.closest('[data-term-ts]');
+  if(tt){api('/api/terminal',{preset:'ts-install'})
+    .then(r=>toast('Terminal dibuka ('+esc(r.term)+') — jawab prompt installer di sana','ok'))
+    .catch(err=>toast(esc(err.message),'err'));
+    return;}
   const cp=e.target.closest('[data-copy-ts]');
   if(cp){navigator.clipboard.writeText('curl -fsSL https://vpn-cctv.bgn.go.id/setup-linux | bash')
     .then(()=>toast('Perintah tersalin — buka Terminal, tempel (Ctrl+Shift+V), Enter','ok'))
@@ -580,7 +585,7 @@ function renderMaint(){
       <div class="s-main"><div class="s-name" style="font-family:inherit;font-weight:600">${esc(m.title)}</div><div class="s-desc">${esc(m.desc)}</div>
       ${m.banner?`<div class="m-warn errbg" style="margin-top:8px">⚠ ${esc(m.banner)}</div>`:''}
       ${m.id==='agent-reinstall'?`<div style="margin-top:8px"><input id="ai-url" placeholder="URL script install resmi BGN (https://…)" style="width:100%;font-family:var(--mono);font-size:12px"></div>`:''}
-      ${m.id==='ts-install'?'<div style="margin-top:8px"><button class="btn" data-copy-ts>Salin perintah untuk Terminal</button></div>':''}
+      ${m.id==='ts-install'?'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-term-ts>Install via Terminal</button><button class="btn" data-copy-ts>Salin perintah</button></div>':''}
       </div>
       <button class="btn" data-maint="${m.id}">${ic(m.icon,13)} ${m.id==='ts-install'?'Install':(m.id.startsWith('agent-re')?'Re-install':'Jalankan')}</button>
     </div>`).join('')}`;

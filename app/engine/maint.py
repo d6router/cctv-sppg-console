@@ -11,7 +11,7 @@ import shutil
 from . import config
 from .common import EngineError, is_root, run, run_root
 
-VPN_SETUP_URL = "https://vpn-cctv.bgn.go.id/setup-linux"  # sama dengan menu.sh v1.9.2
+VPN_SETUP_URL = config.VPN_SETUP_URL  # alias — satu sumber di config.py
 
 
 def ts_install(password: str | None) -> dict:
